@@ -539,7 +539,6 @@ export default function FichaView({
     }
 
     // ── FICHA NORMAL (painel/TAF/foto) ────────────────────────────────
-    // (código original que você já tinha)
     if (!foto) {
       const camposBasicos = {
         nomeEquipamento: "Nome do Equipamento",
@@ -602,7 +601,7 @@ export default function FichaView({
       const assinatura = f.assinaturas?.[role];
       if (!assinatura?.dataUrl || !assinatura?.nome?.trim()) {
         const labels = {
-          tecnico: "Assinatura do Técnico",
+          tecnico: "Assinatura do Executante",
           supervisor: "Assinatura do Supervisor",
           qualidade: "Assinatura da Qualidade",
         };
@@ -843,6 +842,7 @@ export default function FichaView({
           { id: "info", Icon: ClipboardList, label: "Dados" },
           { id: "fotos", Icon: Camera, label: "Fotos" },
           { id: "notes", Icon: StickyNote, label: "Notas" },
+          { id: "signatures", Icon: PenLine, label: "Assinaturas" },
           ...(podeVerHistorico
             ? [{ id: "historico", Icon: History, label: "Histórico" }]
             : []),
@@ -980,7 +980,6 @@ export default function FichaView({
               onChange={(val) => updateField("observacoes", val)}
               onChangeAlteracoes={(val) => updateField("alteracoesFeitas", val)}
               isFoto={isFoto}
-              onFinalizar={handleFinalizar}
             />
           )}
 
