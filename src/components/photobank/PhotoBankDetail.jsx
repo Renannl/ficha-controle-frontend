@@ -11,7 +11,6 @@ export default function PhotoBankDetail({ ficha, onBack }) {
     ).toLowerCase() === "ccm";
   const { gavetas } = useGavetas(isCcm ? (ficha?.dbId ?? ficha?.id) : null);
 
-  // Mescla as gavetas carregadas no objeto ficha
   const fichaComGavetas = useMemo(() => {
     if (!gavetas || gavetas.length === 0) return ficha;
     return { ...ficha, gavetas };
