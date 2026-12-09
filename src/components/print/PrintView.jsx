@@ -21,8 +21,6 @@ function getOperacao(operacoes, id) {
   return operacoes[id];
 }
 
-// 🆕 Detecta painel CCM: operação 10 + tipoPainel "ccm".
-// O tipo pode vir de ficha.tipoPainel OU ficha.dados.tipoPainel (JSONB).
 function ehCcm(ficha) {
   const tipo = String(ficha?.tipoPainel || ficha?.dados?.tipoPainel || "")
     .toLowerCase()
@@ -30,8 +28,6 @@ function ehCcm(ficha) {
   return tipo === "ccm";
 }
 
-// 🆕 Pega o id da ficha de produção vinculada (relatório fotográfico/TAF).
-// Usado para carregar as gavetas do CCM ao imprimir a ficha vinculada.
 function fichaProducaoIdDe(ficha) {
   return (
     ficha?.ficha_producao_id ||
@@ -86,8 +82,6 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
     };
   }, [fichaId]);
 
-  // 🆕 O "pronto" agora espera também o carregamento das gavetas,
-  // para o PDF não sair antes das fotos das gavetas chegarem.
   useEffect(() => {
     if (sessoesLoading || logsLoading || gavetasLoading) return;
     if (sinalizado.current) return;
@@ -99,8 +93,6 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
 
   switch (ficha.operacao) {
     case "80": {
-      // 🆕 Relatório fotográfico (geral/técnico) + fotos das gavetas do
-      // CCM vinculado. As gavetas vêm da ficha de produção.
       const gavetasComFotos = (gavetas || [])
         .filter((g) => (g?.dados?.fotos || []).length > 0)
         .sort((a, b) => Number(a.numero) - Number(b.numero));
@@ -142,17 +134,14 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
 
     case "10":
     default: {
-      // 🆕 Só as gavetas que realmente têm fotos entram no relatório.
       const gavetasComFotos = (gavetas || [])
         .filter((g) => (g?.dados?.fotos || []).length > 0)
         .sort((a, b) => Number(a.numero) - Number(b.numero));
 
-      // Fotos gerais da ficha mestre (fluxo normal, ex.: fotoData.fotos).
       const fotosMestre = ficha?.fotoData?.fotos || [];
 
       return (
         <>
-          {/* Checklist / planejamento / verificações da ficha mestre */}
           <PrintViewOperacao
             ficha={ficha}
             op={op}
@@ -161,12 +150,10 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
             logs={logs}
           />
 
-          {/* 🆕 Fotos gerais do painel CCM (se houver na ficha mestre) */}
           {isCcm && fotosMestre.length > 0 && (
             <PrintViewFotos ficha={ficha} isBook={isBook} />
           )}
 
-          {/* 🆕 Relatório fotográfico separado por gaveta */}
           {gavetasComFotos.map((g) => (
             <PrintViewGavetaFotos
               key={g.id}
