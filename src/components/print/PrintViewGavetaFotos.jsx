@@ -202,20 +202,3 @@ export default function PrintViewGavetaFotos({
     </div>
   );
 }
-
-/* =====================================================================
-   USO — no gerador do PDF do painel CCM
-   ---------------------------------------------------------------------
-   Quando o painel é CCM, o gerador itera as gavetas e renderiza:
-
-     <PrintViewGavetaFotos
-       key={g.id}
-       gaveta={g}
-       ficha={fichaMestre}
-       numeroG={g.numero}
-       isBook={true}
-     />
-
-   Para uma ficha CCM que NÃO tem gavetas (ou para uma ficha normal),
-   o código continua usando o PrintViewFotos da ficha mestre.
-   ===================================================================== */
