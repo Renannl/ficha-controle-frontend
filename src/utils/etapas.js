@@ -64,7 +64,6 @@ export function podeTrabalharNaEtapa(user, etapa) {
   const cargos = cargosDe(user);
   if (cargos.length === 0) return true;
 
-  // 🆕 "admin" como um dos cargos libera tudo
   if (cargos.includes("admin")) return true;
 
   return cargos.includes(etapa);

@@ -77,18 +77,15 @@ export default function GavetaHistoricoList({
   checklistItems = [],
 }) {
   const [gruposAbertos, setGruposAbertos] = useState({});
-  const [ordenacao, setOrdenacao] = useState("recente"); // "recente" | "categoria"
+  const [ordenacao, setOrdenacao] = useState("recente");
 
-  // ── Monta todos os registros ──────────────────────────────────────
   const registros = useMemo(() => {
     const todos = [];
 
-    // 1) Resultados (ok/na/erro) dos itens do checklist
     (Array.isArray(items) ? items : []).forEach((item) => {
       const etapa = etapaDeItemId(item.id);
       if (!item.resultado) return;
 
-      // Prioridade: metadata embutida > meta array > sem data
       const marcadoEm = item.marcadoEm || "";
       const marcadoPor = item.marcadoPor || "";
 
@@ -105,7 +102,6 @@ export default function GavetaHistoricoList({
       });
     });
 
-    // 2) Verificações (modal de etapas)
     Object.keys(verificacoes || {}).forEach((etapa) => {
       const valores = verificacoes[etapa] || [];
       const metas = verificacoesMeta?.[etapa] || [];
@@ -125,7 +121,6 @@ export default function GavetaHistoricoList({
       });
     });
 
-    // 3) Sessão marks (quadradinhos de cada sessão)
     (Array.isArray(items) ? items : []).forEach((item) => {
       const etapa = etapaDeItemId(item.id);
       if (!etapa) return;
@@ -136,7 +131,7 @@ export default function GavetaHistoricoList({
       marks.forEach((valor, sIdx) => {
         if (!valor) return;
         const meta = metas[sIdx];
-        if (!meta?.quando) return; // só mostra se tiver data/hora
+        if (!meta?.quando) return;
         todos.push({
           id: `mark-${item.id}-${sIdx}`,
           tipo: "sessao",
@@ -152,12 +147,10 @@ export default function GavetaHistoricoList({
       });
     });
 
-    // Remove registros sem data/hora (marcações antigas)
     const comData = todos.filter((r) => r.quando);
     return comData.sort((a, b) => new Date(b.quando) - new Date(a.quando));
   }, [items, verificacoes, verificacoesMeta, checklistItems]);
 
-  // ── Agrupamento ───────────────────────────────────────────────────
   const grupos = useMemo(() => {
     if (ordenacao === "categoria") {
       const map = {};
@@ -167,7 +160,6 @@ export default function GavetaHistoricoList({
       });
       return ETAPAS_ORDER.filter((e) => map[e]).map((e) => map[e]);
     }
-    // "recente" — agrupado por data (dia)
     const map = {};
     registros.forEach((r) => {
       const dia = r.quando ? new Date(r.quando).toDateString() : "Sem data";

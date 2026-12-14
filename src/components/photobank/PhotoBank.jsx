@@ -4,6 +4,7 @@ import PhotoBankList from "./PhotoBankList";
 import PhotoBankDetail from "./PhotoBankDetail";
 import EmptyPhotoBank from "./EmptyPhotoBank";
 import { getFichaPhotos } from "../../utils/getFichasPhotos";
+import { tituloColecao } from "../../utils/colecaoTitulo";
 
 export default function PhotoBank({ fichas, colecoes }) {
   const [selectedColecao, setSelectedColecao] = useState(null);
@@ -46,7 +47,7 @@ export default function PhotoBank({ fichas, colecoes }) {
           </button>
           <span className="colecao-breadcrumb-separator">/</span>
           <span className="colecao-breadcrumb-name">
-            {selectedColecao.nome}
+            {tituloColecao(selectedColecao, fichasDaColecao)}
           </span>
         </div>
 

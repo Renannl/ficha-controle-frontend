@@ -44,18 +44,33 @@ export default function TafDadosGerais({ ficha, tafData, handleChange }) {
 
         <div className="taf-input-group">
           <label>Nome do Quadro/Painel</label>
-          <input type="text" value={ficha.nomeEquipamento || ""} readOnly />
+          <input
+            type="text"
+            data-campo="nomeEquipamento"
+            value={ficha.nomeEquipamento || ""}
+            readOnly
+          />
         </div>
 
         <div className="taf-form-row">
           <div className="taf-input-group">
             <label>IND</label>
-            <input type="text" value={ficha.numeroInd || ""} readOnly />
+            <input
+              type="text"
+              data-campo="numeroInd"
+              value={ficha.numeroInd || ""}
+              readOnly
+            />
           </div>
 
           <div className="taf-input-group">
             <label>Tag do Produto</label>
-            <input type="text" value={ficha.tag || ""} readOnly />
+            <input
+              type="text"
+              data-campo="tag"
+              value={ficha.tag || ""}
+              readOnly
+            />
           </div>
         </div>
 
@@ -82,7 +97,12 @@ export default function TafDadosGerais({ ficha, tafData, handleChange }) {
         <div className="taf-form-row">
           <div className="taf-input-group">
             <label>Cliente</label>
-            <input type="text" value={ficha.cliente || ""} readOnly />
+            <input
+              type="text"
+              data-campo="cliente"
+              value={ficha.cliente || ""}
+              readOnly
+            />
           </div>
 
           <div className="taf-input-group">

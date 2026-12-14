@@ -12,6 +12,7 @@ import {
   Trash,
   QrCode,
   Unlock,
+  Wrench,
 } from "lucide-react";
 
 import { FaFilePdf } from "react-icons/fa";
@@ -34,4 +35,9 @@ export const MANAGEMENT_PERMISSIONS = [
   { key: "ver_qrcode", label: "Ver QR Code", icon: QrCode },
   { key: "ver_historico", label: "Ver histórico/timeline", icon: Clock3 },
   { key: "liberar_etapas", label: "Liberar etapas do painel", icon: Unlock },
+  {
+    key: "taf_instrumentos",
+    label: "Instrumentos da TAF (validade)",
+    icon: Wrench,
+  },
 ];

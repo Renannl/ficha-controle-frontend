@@ -1,14 +1,21 @@
 import { useState } from "react";
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, Users, Wrench } from "lucide-react";
 import { useUsers } from "../../hooks/useUsers";
 import { cargosDe } from "../../utils/roles";
 import UserForm from "./UserForm";
 import UserTable from "./UserTable";
 import LoadingState from "./LoadingState";
+import TafInstrumentosPanel from "./TafInstrumentosPanel";
+
+const ABAS = [
+  { id: "acessos", titulo: "Acessos e permissões", Icone: Users },
+  { id: "instrumentos", titulo: "Instrumentos da TAF", Icone: Wrench },
+];
 
 export default function AdminPanel({ onBack, onUserUpdated }) {
   const { users, loading, updateUser } = useUsers();
 
+  const [aba, setAba] = useState("acessos");
   const [editingUser, setEditingUser] = useState(null);
   const [nome, setNome] = useState("");
   const [cargos, setCargos] = useState([]);
@@ -40,7 +47,6 @@ export default function AdminPanel({ onBack, onUserUpdated }) {
         cargos,
         permissoes,
         active,
-        // Mantém "role" por compatibilidade: primeiro cargo (ou "admin").
         role: cargos.includes("admin") ? "admin" : cargos[0] || "",
       };
 
@@ -77,7 +83,11 @@ export default function AdminPanel({ onBack, onUserUpdated }) {
             </button>
             <div className="admin-title-group">
               <h1 className="text-xl font-bold">Configurações do Sistema</h1>
-              <p className="text-xs text-muted">Acessos e permissões</p>
+              <p className="text-xs text-muted">
+                {aba === "instrumentos"
+                  ? "Instrumentos e validade da ficha de TAF"
+                  : "Acessos e permissões"}
+              </p>
             </div>
           </div>
           <div className="admin-status-badge">
@@ -87,6 +97,25 @@ export default function AdminPanel({ onBack, onUserUpdated }) {
         </div>
       </header>
 
+      <nav className="admin-abas container" aria-label="Seções das configurações">
+        {ABAS.map(({ id, titulo, Icone }) => (
+          <button
+            key={id}
+            type="button"
+            className={`admin-aba${aba === id ? " admin-aba-ativa" : ""}`}
+            onClick={() => setAba(id)}
+          >
+            <Icone size={15} />
+            {titulo}
+          </button>
+        ))}
+      </nav>
+
+      {aba === "instrumentos" ? (
+        <div className="admin-content-um container">
+          <TafInstrumentosPanel />
+        </div>
+      ) : (
       <div className="admin-content-grid container">
         <UserForm
           editingUser={editingUser}
@@ -114,6 +143,7 @@ export default function AdminPanel({ onBack, onUserUpdated }) {
           </section>
         </div>
       </div>
+      )}
     </div>
   );
 }

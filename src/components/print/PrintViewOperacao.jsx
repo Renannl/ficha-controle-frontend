@@ -4,6 +4,7 @@ import { OPERACOES, NOTA_DOCUMENTOS } from "../../data/fichaTemplate";
 import { getPainelChecklistItems } from "../../data/painelTemplates";
 import { getEtapaLabel, getCargoLabel } from "../../utils/etapas";
 import { formatarNomeUsuario } from "../../utils/tempoUtils";
+import { ehUsuarioOculto } from "../../utils/usuarioOculto";
 
 function getHistorico(ficha) {
   if (Array.isArray(ficha?.historicoEtapas)) return ficha.historicoEtapas;
@@ -40,6 +41,7 @@ function agruparSessoesPorEtapaComFallback(sessoes, logs) {
     const etapa = inferirEtapaDaSessao(s, logs);
     if (!etapa) return;
     if (!map[etapa]) map[etapa] = { etapa, usuarios: [] };
+    if (ehUsuarioOculto(s.usuario)) return;
     const nome = formatarNomeUsuario(s.usuario || "").trim();
     if (nome && !map[etapa].usuarios.includes(nome)) {
       map[etapa].usuarios.push(nome);
@@ -56,6 +58,7 @@ function agruparVerificadoresPorEtapa(logs) {
     if (!etapa) return;
     if (!map[etapa]) map[etapa] = { etapa, usuarios: [] };
     const bruto = log.usuario || log.nome || log.username || "";
+    if (ehUsuarioOculto(bruto)) return;
     const nome = formatarNomeUsuario(bruto).trim();
     if (nome && !map[etapa].usuarios.includes(nome)) {
       map[etapa].usuarios.push(nome);
@@ -136,6 +139,7 @@ export default function PrintViewOperacao({
     operadores.forEach((op) => {
       const cargo = op.role || "equipe";
       if (!map[cargo]) map[cargo] = { cargo, usuarios: [] };
+      if (ehUsuarioOculto(op.username) || ehUsuarioOculto(op.nome)) return;
       const nome = (op.nome || op.username || "").trim();
       if (nome && !map[cargo].usuarios.includes(nome)) {
         map[cargo].usuarios.push(nome);
@@ -164,12 +168,6 @@ export default function PrintViewOperacao({
       };
     })
     .filter((g) => g.usuarios.length > 0);
-
-  console.log(
-    "[PrintView] somenteVerificadoresPorEtapa:",
-    somenteVerificadoresPorEtapa,
-  );
-  console.log("[PrintView] grupos finais:", grupos);
 
   return (
     <div className={`print-view-root ${isBook ? "book-mode" : "print-only"}`}>

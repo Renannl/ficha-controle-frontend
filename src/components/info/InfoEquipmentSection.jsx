@@ -21,6 +21,7 @@ export default function InfoEquipmentSection({
         <div className="field">
           <label>Nome do Equipamento</label>
           <input
+            data-campo="nomeEquipamento"
             value={ficha.nomeEquipamento}
             onChange={handle("nomeEquipamento")}
             placeholder="Ex: Quadro de Transferência Automática"
@@ -30,6 +31,7 @@ export default function InfoEquipmentSection({
         <div className="field">
           <label>Cliente</label>
           <input
+            data-campo="cliente"
             value={clienteTravado}
             readOnly
             disabled
@@ -42,6 +44,7 @@ export default function InfoEquipmentSection({
           <div className="field">
             <label>Obra</label>
             <input
+              data-campo="obra"
               value={ficha.obra}
               onChange={handle("obra")}
               placeholder="UVB Marca"
@@ -51,6 +54,7 @@ export default function InfoEquipmentSection({
           <div className="field">
             <label>TAG</label>
             <input
+              data-campo="tag"
               value={ficha.tag}
               onChange={handle("tag")}
               placeholder="QTA"

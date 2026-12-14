@@ -8,18 +8,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-/* =====================================================================
-   GavetaFotos — captura e armazenamento de fotos DESTA gaveta.
-   ---------------------------------------------------------------------
-   As fotos ficam em:  gaveta.dados.fotos = [{ dataUrl, nomeControle, dataHora, usuario }]
-   Usa o MESMO formato de imagem (string base64/dataUrl) do relatório
-   fotográfico, para reutilizar o layout de impressão.
-
-   Como integrar no GavetaDetalhe:
-     - ao montar o payload que é enviado por salvarGaveta(fichaId, gaveta.id, payload),
-       inclua  fotos: fotos  (ver ponto "Integração" no final).
-   ===================================================================== */
-
 export default function GavetaFotos({
   fotos = [],
   onFotosChange,
@@ -28,7 +16,15 @@ export default function GavetaFotos({
 }) {
   const fileInputRef = useRef(null);
   const camInputRef = useRef(null);
-  const [visando, setVisando] = useState(null); // índice em preview grande
+  const [visando, setVisando] = useState(null);
+
+  function novoIdFoto() {
+    return [
+      "foto",
+      Date.now().toString(36),
+      Math.random().toString(36).slice(2, 8),
+    ].join("_");
+  }
 
   async function arquivoParaDataUrl(arquivo) {
     return new Promise((resolve, reject) => {
@@ -47,6 +43,7 @@ export default function GavetaFotos({
       arquivos
         .slice(0, Math.max(0, maxFotos - fotos.length))
         .map(async (arquivo) => ({
+          id: novoIdFoto(),
           dataUrl: await arquivoParaDataUrl(arquivo),
           nomeControle: arquivo.name || "",
           dataHora: new Date().toISOString(),
@@ -96,7 +93,6 @@ export default function GavetaFotos({
         </span>
       </div>
 
-      {/* Botões de captura */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
         <input
           ref={camInputRef}
@@ -139,7 +135,6 @@ export default function GavetaFotos({
         </button>
       </div>
 
-      {/* Grid de fotos */}
       {fotos.length === 0 ? (
         <div
           style={{
@@ -234,7 +229,6 @@ export default function GavetaFotos({
         </div>
       )}
 
-      {/* Preview grande */}
       {visando !== null && fotos[visando] && (
         <div
           style={{
@@ -312,20 +306,3 @@ export default function GavetaFotos({
   );
 }
 
-/* =====================================================================
-   INTEGRAÇÃO NO GavetaDetalhe.jsx
-   ---------------------------------------------------------------------
-   1) Import:
-      import GavetaFotos from "./GavetaFotos";
-
-   2) No montarPayload, inclua "fotos" (e carregue no normalizarDados):
-      // normalizarDados:  adicione  fotos: Array.isArray(origem.fotos) ? origem.fotos : [],
-      // montarPayload:    dentro de dados: {  ...  fotos: d.fotos,  }
-
-   3) Na lateral da gaveta (ex.: logo acima de "Notas da gaveta"), adicione:
-      <GavetaFotos
-        fotos={dados.fotos}
-        onFotosChange={(novas) => mudar((prev) => ({ ...prev, fotos: novas }))}
-        usuario={user?.nome || user?.username || ""}
-      />
-   ===================================================================== */

@@ -40,6 +40,7 @@ export default function InfoPlanningSection({
             <input
               type="date"
               disabled={disabled}
+              data-campo="dataInicio"
               value={ficha.dataInicio}
               onChange={handle("dataInicio")}
             />
@@ -50,6 +51,7 @@ export default function InfoPlanningSection({
             <input
               type="date"
               disabled={disabled}
+              data-campo="dataTermino"
               value={ficha.dataTermino}
               onChange={handle("dataTermino")}
             />

@@ -50,6 +50,7 @@ export default function ChecklistItem({
         readOnly ? "readonly" : ""
       } ${!liberado ? "locked-order" : ""}`}
       style={{ animationDelay: `${index * 0.03}s` }}
+      data-campo={`item-${item.id}`}
     >
       <div
         className="checklist-item-header"

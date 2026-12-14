@@ -10,6 +10,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { salvarGaveta } from "../../hooks/useGavetas";
+import { registrarFonteDeSalvamento } from "../../native/salvamento";
 import {
   TIPOS_PAINEL,
   getPainelChecklistItems,
@@ -129,12 +130,16 @@ function normalizarDados(raw) {
         ? origem.verificacoesMeta
         : {},
     sessoes: Array.isArray(origem.sessoes) ? origem.sessoes : [],
-    sessaoAtiva: origem.sessaoAtiva || null,
+    sessoesAtivas:
+      origem.sessoesAtivas && typeof origem.sessoesAtivas === "object"
+        ? origem.sessoesAtivas
+        : {},
     assinaturas:
       origem.assinaturas && typeof origem.assinaturas === "object"
         ? origem.assinaturas
         : {},
     notas: typeof origem.notas === "string" ? origem.notas : "",
+    notasEm: typeof origem.notasEm === "string" ? origem.notasEm : "",
     dataInicio: origem.dataInicio || "",
     etapasLiberadas: Array.isArray(origem.etapasLiberadas)
       ? origem.etapasLiberadas
@@ -174,6 +179,43 @@ function labelCargo(cargo) {
   return CARGOS[cargo] || cargo || "Supervisão";
 }
 
+function chaveUsuario(user) {
+  return String(user?.username || "").trim();
+}
+
+function chaveFoto(foto) {
+  const id = String(foto?.id ?? "").trim();
+  if (id) return id;
+  const dataUrl = String(foto?.dataUrl ?? "");
+  return [
+    String(foto?.dataHora ?? ""),
+    String(foto?.nomeControle ?? ""),
+    dataUrl.length,
+    dataUrl.slice(-48),
+  ].join("|");
+}
+
+function novoId(prefixo) {
+  return [
+    prefixo,
+    Date.now().toString(36),
+    Math.random().toString(36).slice(2, 7),
+  ].join("_");
+}
+
+function tempoDaSessao(sessao, agora) {
+  if (!sessao) return 0;
+  const inicio = Number(sessao.inicio || sessao.inicioSessaoAtual || 0);
+  if (!inicio) return 0;
+  const decorrido = Math.floor((agora - inicio) / 1000);
+  const acumulado = Number(sessao.acumuladoSeg) || 0;
+  return Math.max(0, decorrido + acumulado);
+}
+
+function nomeDaSessao(chave, sessao) {
+  return String(sessao?.nome || chave || "").trim() || "Outro operador";
+}
+
 export default function GavetaDetalhe({
   ficha,
   fichaId,
@@ -201,7 +243,11 @@ export default function GavetaDetalhe({
   const timerRef = useRef(null);
   const debounceRef = useRef(null);
   const sujoRef = useRef(false);
+  const salvandoRef = useRef(null);
+  const falhouRef = useRef(false);
   const dadosRef = useRef(dados);
+
+  const removidosRef = useRef({ sessoes: [], fotos: [], assinaturas: [] });
 
   const chaveGaveta = gaveta?.id ?? gaveta?.numero ?? "gaveta";
 
@@ -239,9 +285,22 @@ export default function GavetaDetalhe({
     return etapaLiberada(dados, etapaCargo, user);
   }, [ehAdmin, etapaCargo, dados, user]);
 
-  const sessaoIniciada = !!dados.sessaoAtiva;
+  const minhaChave = chaveUsuario(user);
 
-  // Marcações do checklist (itens + sessões + verificações) com data/hora/quem
+  const minhaSessao = useMemo(
+    () => (minhaChave ? dados.sessoesAtivas?.[minhaChave] || null : null),
+    [dados.sessoesAtivas, minhaChave],
+  );
+
+  const outrosTrabalhando = useMemo(() => {
+    const ativas = dados.sessoesAtivas || {};
+    return Object.keys(ativas)
+      .filter((chave) => ativas[chave] && chave !== minhaChave)
+      .map((chave) => ({ chave, sessao: ativas[chave] }));
+  }, [dados.sessoesAtivas, minhaChave]);
+
+  const sessaoIniciada = !!minhaSessao;
+
   const marcacoesChecklist = useMemo(() => {
     const marcacoes = [];
 
@@ -259,7 +318,6 @@ export default function GavetaDetalhe({
       return String(resultado || "").toUpperCase();
     };
 
-    // Resultado dos itens principais
     (dados.items || []).forEach((item) => {
       if (String(item.id || "").includes("-ver-")) return;
       if (!item.resultado || !item.marcadoEm) return;
@@ -274,7 +332,6 @@ export default function GavetaDetalhe({
       });
     });
 
-    // Quadradinhos de sessão
     (dados.items || []).forEach((item) => {
       const etapa = etapaDeItemId(item.id);
       const marks = item.sessionMarks || [];
@@ -297,7 +354,6 @@ export default function GavetaDetalhe({
       });
     });
 
-    // Verificações por etapa
     ETAPAS.forEach((etapa) => {
       const itensVerificacao = getPainelVerificacaoPorEtapa(
         TIPOS_PAINEL.AUTOPORTANTE,
@@ -344,28 +400,45 @@ export default function GavetaDetalhe({
         verificacoes: d.verificacoes,
         verificacoesMeta: d.verificacoesMeta,
         sessoes: d.sessoes,
-        sessaoAtiva: d.sessaoAtiva,
+        sessoesAtivas: d.sessoesAtivas,
+        sessaoAtiva: minhaChave ? d.sessoesAtivas?.[minhaChave] || null : null,
         assinaturas: d.assinaturas,
         notas: d.notas,
+        notasEm: d.notasEm,
         fotos: d.fotos,
         dataInicio: d.dataInicio,
         etapasLiberadas: d.etapasLiberadas,
+        sessoesRemovidas: removidosRef.current.sessoes,
+        fotosRemovidas: removidosRef.current.fotos,
+        assinaturasRemovidas: removidosRef.current.assinaturas,
       },
     }),
-    [nomeGaveta, gaveta?.nome_equipamento, gaveta?.status],
+    [nomeGaveta, gaveta?.nome_equipamento, gaveta?.status, minhaChave],
   );
 
   const persistir = useCallback(
-    async (payload) => {
+    (payload) => {
       setStatusSave("salvando");
-      try {
-        await salvarGaveta(fichaId, gaveta.id, payload);
-        setStatusSave("salvo");
-        setErro("");
-      } catch (err) {
-        setStatusSave("erro");
-        setErro(err.message || "Erro ao salvar automaticamente.");
-      }
+      const trabalho = (async () => {
+        try {
+          const atualizada = await salvarGaveta(fichaId, gaveta.id, payload);
+          falhouRef.current = false;
+          setStatusSave("salvo");
+          setErro("");
+
+          if (atualizada?.dados && !sujoRef.current) {
+            setDados(normalizarDados(atualizada.dados));
+          }
+          return true;
+        } catch (err) {
+          falhouRef.current = true;
+          setStatusSave("erro");
+          setErro(err.message || "Erro ao salvar automaticamente.");
+          return false;
+        }
+      })();
+      salvandoRef.current = trabalho;
+      return trabalho;
     },
     [fichaId, gaveta?.id],
   );
@@ -412,13 +485,31 @@ export default function GavetaDetalhe({
   }, [fichaId, gaveta?.id, montarPayload]);
 
   useEffect(() => {
-    if (!dados.sessaoAtiva) {
+    if (!gaveta?.id || !fichaId) return undefined;
+    return registrarFonteDeSalvamento("gaveta", {
+      nome: "Gaveta",
+      salvarAgora: async () => {
+        if (salvandoRef.current) await salvandoRef.current;
+        if (sujoRef.current || falhouRef.current) {
+          clearTimeout(debounceRef.current);
+          sujoRef.current = false;
+          const ok = await persistir(montarPayload(dadosRef.current));
+          if (!ok) throw new Error("não gravou a gaveta");
+        }
+      },
+    });
+  }, [fichaId, gaveta?.id, persistir, montarPayload]);
+
+  const alguemTrabalhando = !!minhaSessao || outrosTrabalhando.length > 0;
+
+  useEffect(() => {
+    if (!alguemTrabalhando) {
       clearInterval(timerRef.current);
       return;
     }
     timerRef.current = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(timerRef.current);
-  }, [dados.sessaoAtiva]);
+  }, [alguemTrabalhando]);
 
   const setResultado = useCallback(
     (index, valor, observacao) => {
@@ -435,6 +526,7 @@ export default function GavetaDetalhe({
           observacao: valor ? observacao : "",
           marcadoEm: valor ? new Date().toISOString() : "",
           marcadoPor: valor ? user?.nome || user?.username : "",
+          alteradoEm: new Date().toISOString(),
         };
         return { ...prev, items };
       });
@@ -454,16 +546,16 @@ export default function GavetaDetalhe({
         const marks = [...(items[index].sessionMarks || [])];
         const meta = [...(items[index].sessionMarksMeta || [])];
         marks[sessionIndex] = value;
-        meta[sessionIndex] = value
-          ? {
-              quando: new Date().toISOString(),
-              usuario: user?.nome || user?.username,
-            }
-          : null;
+        meta[sessionIndex] = {
+          quando: new Date().toISOString(),
+          usuario: user?.nome || user?.username,
+          ...(value ? {} : { desmarcado: true }),
+        };
         items[index] = {
           ...items[index],
           sessionMarks: marks,
           sessionMarksMeta: meta,
+          alteradoEm: new Date().toISOString(),
         };
         return { ...prev, items };
       });
@@ -489,12 +581,11 @@ export default function GavetaDetalhe({
         while (baseMeta.length < itens.length) baseMeta.push(null);
         const vaiMarcar = base[idx] !== valor;
         base[idx] = vaiMarcar ? valor : "";
-        baseMeta[idx] = vaiMarcar
-          ? {
-              quando: new Date().toISOString(),
-              usuario: user?.nome || user?.username,
-            }
-          : null;
+        baseMeta[idx] = {
+          quando: new Date().toISOString(),
+          usuario: user?.nome || user?.username,
+          ...(vaiMarcar ? {} : { desmarcado: true }),
+        };
         return {
           ...prev,
           verificacoes: { ...(prev.verificacoes || {}), [etapa]: base },
@@ -531,26 +622,30 @@ export default function GavetaDetalhe({
     [etapaPular, mudar, user],
   );
 
-  const tempoSessaoAtiva = useCallback(() => {
-    const s = dados.sessaoAtiva;
-    if (!s) return 0;
-    const inicio = Number(s.inicio || s.inicioSessaoAtual || 0);
-    if (!inicio) return 0;
-    const decorrido = Math.floor((agora - inicio) / 1000);
-    const acumulado = Number(s.acumuladoSeg) || 0;
-    return Math.max(0, decorrido + acumulado);
-  }, [dados.sessaoAtiva, agora]);
+  const tempoSessaoAtiva = useCallback(
+    () => tempoDaSessao(minhaSessao, agora),
+    [minhaSessao, agora],
+  );
 
   const tempoTotalGaveta = useCallback(() => {
     const gravado = (dados.sessoes || []).reduce(
       (soma, s) => soma + (Number(s.duracaoSeg) || 0),
       0,
     );
-    return gravado + (dados.sessaoAtiva ? tempoSessaoAtiva() : 0);
-  }, [dados.sessoes, dados.sessaoAtiva, tempoSessaoAtiva]);
+    const rodando = Object.values(dados.sessoesAtivas || {}).reduce(
+      (soma, s) => soma + tempoDaSessao(s, agora),
+      0,
+    );
+    return gravado + rodando;
+  }, [dados.sessoes, dados.sessoesAtivas, agora]);
 
   function iniciarSessao() {
-    if (dados.sessaoAtiva) return;
+    if (minhaSessao) return;
+
+    if (!minhaChave) {
+      setErro("Entre no sistema de novo para iniciar o cronômetro.");
+      return;
+    }
 
     if (!ehAdmin && etapaCargo && !etapaLiberada(dados, etapaCargo, user)) {
       setErro(
@@ -564,7 +659,14 @@ export default function GavetaDetalhe({
 
     mudar((prev) => ({
       ...prev,
-      sessaoAtiva: { cargo, inicio: Date.now() },
+      sessoesAtivas: {
+        ...(prev.sessoesAtivas || {}),
+        [minhaChave]: {
+          cargo,
+          inicio: Date.now(),
+          nome: user?.nome || user?.username || "",
+        },
+      },
     }));
     setAgora(Date.now());
     setErro("");
@@ -575,25 +677,33 @@ export default function GavetaDetalhe({
     setShowPauseModal(false);
     setMotivoPausa("");
 
-    const s = dados.sessaoAtiva || dadosRef.current?.sessaoAtiva;
+    const s =
+      minhaSessao ||
+      (minhaChave ? dadosRef.current?.sessoesAtivas?.[minhaChave] : null);
     if (!s) return;
 
-    const duracaoSeg = tempoSessaoAtiva();
+    const duracaoSeg = tempoDaSessao(s, Date.now());
     const inicio = Number(s.inicio || s.inicioSessaoAtual || Date.now());
     const nova = {
-      id: `sessao_${Date.now().toString(36)}`,
+      id: novoId("sessao"),
       cargo: s.cargo || "geral",
       inicio: new Date(inicio).toISOString(),
       fim: new Date(Date.now()).toISOString(),
       duracaoSeg,
       motivoPausa: motivo || "",
+      usuario: user?.nome || user?.username || "",
+      username: minhaChave,
     };
 
-    mudar((prev) => ({
-      ...prev,
-      sessoes: [...(prev.sessoes || []), nova],
-      sessaoAtiva: null,
-    }));
+    mudar((prev) => {
+      const ativas = { ...(prev.sessoesAtivas || {}) };
+      delete ativas[minhaChave];
+      return {
+        ...prev,
+        sessoes: [...(prev.sessoes || []), nova],
+        sessoesAtivas: ativas,
+      };
+    });
     setErro("");
   }
 
@@ -605,12 +715,13 @@ export default function GavetaDetalhe({
     }
     const segs = Math.round(mins * 60);
     mudar((prev) => {
-      if (!prev.sessaoAtiva) return prev;
+      const minha = minhaChave ? prev.sessoesAtivas?.[minhaChave] : null;
+      if (!minha) return prev;
       return {
         ...prev,
-        sessaoAtiva: {
-          ...prev.sessaoAtiva,
-          inicio: Date.now() - segs * 1000,
+        sessoesAtivas: {
+          ...(prev.sessoesAtivas || {}),
+          [minhaChave]: { ...minha, inicio: Date.now() - segs * 1000 },
         },
       };
     });
@@ -632,12 +743,14 @@ export default function GavetaDetalhe({
     }
     const duracaoSeg = Math.round((fim - ini) / 1000);
     const nova = {
-      id: `manual_${Date.now().toString(36)}`,
+      id: novoId("manual"),
       cargo: manualCargo || "geral",
       inicio: new Date(ini).toISOString(),
       fim: new Date(fim).toISOString(),
       duracaoSeg,
       manual: true,
+      usuario: user?.nome || user?.username || "",
+      username: minhaChave,
     };
     mudar((prev) => ({
       ...prev,
@@ -651,9 +764,13 @@ export default function GavetaDetalhe({
 
   function excluirSessao(idSessao) {
     if (!ehAdmin) return;
+    const id = String(idSessao);
+    if (!removidosRef.current.sessoes.includes(id)) {
+      removidosRef.current.sessoes.push(id);
+    }
     mudar((prev) => ({
       ...prev,
-      sessoes: (prev.sessoes || []).filter((s) => s.id !== idSessao),
+      sessoes: (prev.sessoes || []).filter((s) => String(s.id) !== id),
     }));
   }
 
@@ -663,6 +780,10 @@ export default function GavetaDetalhe({
       setErro("Informe o nome do responsável para assinar.");
       return;
     }
+    removidosRef.current.assinaturas = removidosRef.current.assinaturas.filter(
+      (c) => c !== String(chave),
+    );
+
     mudar((prev) => ({
       ...prev,
       assinaturas: {
@@ -679,6 +800,10 @@ export default function GavetaDetalhe({
 
   function removerAssinatura(chave) {
     if (!ehAdmin) return;
+
+    if (!removidosRef.current.assinaturas.includes(String(chave))) {
+      removidosRef.current.assinaturas.push(String(chave));
+    }
 
     mudar((prev) => {
       const novas = { ...(prev.assinaturas || {}) };
@@ -706,7 +831,7 @@ export default function GavetaDetalhe({
 
   const geral = progresso();
   const indCompartilhado = ficha?.numeroInd || ficha?.dados?.numeroInd || "—";
-  const sessaoAtiva = dados.sessaoAtiva;
+  const sessaoAtiva = minhaSessao;
   const saveInfo = STATUS_SAVE[statusSave] || STATUS_SAVE.salvo;
   const tempoAgora = tempoSessaoAtiva();
   const totalAssinaturas = Object.keys(dados.assinaturas || {}).length;
@@ -816,7 +941,6 @@ export default function GavetaDetalhe({
             <ArrowLeft size={16} /> Voltar
           </button>
           <div>
-            {/* 🆕 o título agora reflete o nome digitado */}
             <h2
               style={{
                 margin: 0,
@@ -885,7 +1009,7 @@ export default function GavetaDetalhe({
           type="text"
           value={nomeGaveta}
           onChange={(e) => {
-            sujoRef.current = true; // dispara o autosave
+            sujoRef.current = true;
             setNomeGaveta(e.target.value);
           }}
           placeholder={`Gaveta ${gaveta.numero}`}
@@ -921,6 +1045,17 @@ export default function GavetaDetalhe({
               {geral.concluidos} de {geral.total} itens · Tempo total:{" "}
               {formatarTempo(tempoTotalGaveta())} · Assinaturas:{" "}
               {totalAssinaturas}/{totalPossiveis}
+              {outrosTrabalhando.length > 0 && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <strong style={{ color: "#1d4ed8" }}>
+                    {outrosTrabalhando.length === 1
+                      ? "1 colega na gaveta agora"
+                      : `${outrosTrabalhando.length} colegas na gaveta agora`}
+                  </strong>
+                </>
+              )}
             </div>
           </div>
           <span style={{ fontSize: 20, fontWeight: 800, color: "#16a34a" }}>
@@ -1000,7 +1135,6 @@ export default function GavetaDetalhe({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {/* Sessões registradas */}
           <div style={s.card}>
             <div
               style={{
@@ -1022,8 +1156,43 @@ export default function GavetaDetalhe({
               )}
             </div>
 
+            {outrosTrabalhando.length > 0 && (
+              <div
+                style={{
+                  marginBottom: 10,
+                  padding: "9px 11px",
+                  borderRadius: 8,
+                  border: "1px solid #bfdbfe",
+                  background: "#eff6ff",
+                  fontSize: 12,
+                  color: "#1e40af",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <strong
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Trabalhando agora nesta gaveta
+                </strong>
+                {outrosTrabalhando.map(({ chave, sessao }) => (
+                  <span key={chave}>
+                    {nomeDaSessao(chave, sessao)} — {labelCargo(sessao.cargo)} ·{" "}
+                    {formatarTempo(tempoDaSessao(sessao, agora))}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {(dados.sessoes || []).length === 0 &&
             sessaoAtiva == null &&
+            outrosTrabalhando.length === 0 &&
             marcacoesChecklist.length === 0 ? (
               <div style={s.sub}>Nenhuma sessão registrada nesta gaveta.</div>
             ) : (
@@ -1083,6 +1252,11 @@ export default function GavetaDetalhe({
                           {formatarDataHora(sessao.inicio)} a{" "}
                           {formatarDataHora(sessao.fim)}
                         </div>
+                        {(sessao.usuario || sessao.username) && (
+                          <div style={{ ...s.sub, marginTop: 2 }}>
+                            {sessao.usuario || sessao.username}
+                          </div>
+                        )}
                         {sessao.motivoPausa && (
                           <div
                             style={{
@@ -1159,7 +1333,6 @@ export default function GavetaDetalhe({
               </div>
             )}
 
-            {/* Marcações do checklist (com data/hora e usuário) */}
             {marcacoesChecklist.length > 0 && (
               <div
                 style={{
@@ -1254,7 +1427,6 @@ export default function GavetaDetalhe({
             )}
           </div>
 
-          {/* Assinaturas */}
           <div style={s.card}>
             <h3
               style={{
@@ -1373,19 +1545,29 @@ export default function GavetaDetalhe({
 
           <GavetaFotos
             fotos={dados.fotos}
-            onFotosChange={(novas) =>
-              mudar((prev) => ({ ...prev, fotos: novas }))
-            }
+            onFotosChange={(novas) => {
+              const ficaram = new Set(novas.map((f) => chaveFoto(f)));
+              (dados.fotos || []).forEach((f) => {
+                const chave = chaveFoto(f);
+                if (!ficaram.has(chave) && !removidosRef.current.fotos.includes(chave)) {
+                  removidosRef.current.fotos.push(chave);
+                }
+              });
+              mudar((prev) => ({ ...prev, fotos: novas }));
+            }}
             usuario={user?.nome || user?.username || ""}
           />
 
-          {/* Notas */}
           <div style={s.card}>
             <h3 style={{ ...s.titulo, marginBottom: 10 }}>Notas da gaveta</h3>
             <textarea
               value={dados.notas || ""}
               onChange={(e) =>
-                mudar((prev) => ({ ...prev, notas: e.target.value }))
+                mudar((prev) => ({
+                  ...prev,
+                  notas: e.target.value,
+                  notasEm: new Date().toISOString(),
+                }))
               }
               rows={5}
               placeholder="Observações, pendências e ajustes realizados..."
@@ -1395,7 +1577,6 @@ export default function GavetaDetalhe({
         </div>
       </div>
 
-      {/* Verificações — UMA MODAL PARA CADA ETAPA (montagem, barramento, cabeamento) */}
       <VerificacaoEtapaModal
         isOpen={!!verificacaoEtapa}
         etapa={verificacaoEtapa}
@@ -1425,7 +1606,6 @@ export default function GavetaDetalhe({
         onConfirm={confirmarPularEtapa}
       />
 
-      {/* Botão flutuante — iniciar/pausar (sem descartar) */}
       <div className="sessao-trabalho-float">
         {sessaoAtiva ? (
           <>

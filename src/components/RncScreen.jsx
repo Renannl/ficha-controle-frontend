@@ -55,7 +55,6 @@ const RNC_VAZIO = {
   status: "aberto",
 };
 
-// Usuário logado (para saber se é admin)
 function usuarioLogado() {
   try {
     return JSON.parse(localStorage.getItem("user") || "null");
@@ -89,7 +88,6 @@ function decodeRnc(rnc) {
     prazo: rnc.prazo ? rnc.prazo.slice(0, 10) : "",
     observacao: rnc.observacao || "",
     status: rnc.status || "aberto",
-    // metadados de dono / auditoria
     criadoPorUser: rnc.criado_por_user_id,
     criadoPorNome: rnc.criado_por_nome || rnc.criado_por || "",
     atualizadoPorNome: rnc.atualizado_por_nome || "",
@@ -161,7 +159,7 @@ export default function RncScreen({ colecaoId }) {
   const [rncs, setRncs] = useState([]);
   const [form, setForm] = useState(RNC_VAZIO);
   const [editandoId, setEditandoId] = useState(null);
-  const [aba, setAba] = useState("lista"); // lista | form | historico
+  const [aba, setAba] = useState("lista");
   const [loading, setLoading] = useState(false);
   const [historico, setHistorico] = useState([]);
   const [historicoRnc, setHistoricoRnc] = useState(null);

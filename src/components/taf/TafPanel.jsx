@@ -3,6 +3,7 @@ import TafMegger from "./TafMegger";
 import TafHiPot from "./TafHiPot";
 import TafObservacoes from "./TafObservacoes";
 import TafDadosGerais from "./TafDadosGerais";
+import AlteracoesFeitasField from "../notes/AlteracoesFeitasField";
 
 export default function TafPanel({ ficha, onUpdate }) {
   if (!ficha.tafData) return null;
@@ -69,6 +70,12 @@ export default function TafPanel({ ficha, onUpdate }) {
             observacoes: value,
           })
         }
+      />
+
+      <AlteracoesFeitasField
+        ficha={ficha}
+        onChange={(value) => onUpdate({ alteracoesFeitas: value })}
+        style={{ padding: "16px 16px 0" }}
       />
     </div>
   );

@@ -14,7 +14,18 @@ import {
 } from "lucide-react";
 import { getFichaStatus } from "../../utils/fichaStatus";
 import { getColecaoStatus } from "../../utils/colecaoStatus";
+import { partesTituloColecao } from "../../utils/colecaoTitulo";
 import { useConfiguracoes } from "../../hooks/useConfiguracoes";
+
+function TituloComInd({ colecao, fichas, semNome }) {
+  const { nome, etiqueta } = partesTituloColecao(colecao, fichas, semNome);
+  return (
+    <span className="colecao-card-projeto">
+      <span className="colecao-card-nome">{nome}</span>
+      {etiqueta && <span className="colecao-card-ind">- {etiqueta}</span>}
+    </span>
+  );
+}
 
 function getStatusColor(status) {
   const cores = {
@@ -126,7 +137,7 @@ export default function HomeList({
             </div>
             <div className="colecao-card-info">
               <div className="colecao-card-title">
-                {col.cliente ?? "Sem nome"}
+                <TituloComInd colecao={col} fichas={fichasDaCol} />
                 {temTrabalhoEmAndamento && (
                   <span
                     className="colecao-card-timer-badge"
@@ -258,7 +269,11 @@ export default function HomeList({
                       </div>
                       <div className="colecao-card-info">
                         <div className="colecao-card-title">
-                          {col.cliente ?? "Aguardando planilha"}
+                          <TituloComInd
+                            colecao={col}
+                            fichas={fichas}
+                            semNome="Aguardando planilha"
+                          />
                         </div>
                         <div className="colecao-card-sub">
                           {col.descricao ?? "Rascunho - aguardando Excel"}

@@ -3,6 +3,7 @@ import { createEmptyFicha } from "../data/fichaTemplate";
 import { useAuth } from "./useAuth";
 import { computeStatusField } from "../utils/fichaStatus";
 import { assinarArquivos, limparArquivos } from "../utils/fotoUrl";
+import { registrarFonteDeSalvamento } from "../native/salvamento";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
@@ -54,6 +55,9 @@ export function useFichas(currentUser) {
   const saveTimeouts = useRef({});
   const fichasRef = useRef(fichas);
   const pendingIds = useRef(new Set());
+  const enviosAgendados = useRef({});
+  const enviosEmVoo = useRef(new Map());
+  const falhasDeEnvio = useRef(new Map());
   const usuarioAtual = currentUser?.username || null;
 
   useEffect(() => {
@@ -80,6 +84,7 @@ export function useFichas(currentUser) {
   }, [usuarioAtual, loadFichas]);
 
   useEffect(() => {
+    if (!usuarioAtual) return undefined;
     const interval = setInterval(async () => {
       try {
         const res = await authFetch(`${API_URL}/fichas`);
@@ -102,7 +107,7 @@ export function useFichas(currentUser) {
     }, 15000);
 
     return () => clearInterval(interval);
-  }, [authFetch]);
+  }, [authFetch, usuarioAtual]);
 
   async function gerarCodigo(operacao) {
     const prefixos = { 10: "PRO", 50: "TAF", 80: "FOTO", 90: "QUA" };
@@ -243,6 +248,40 @@ export function useFichas(currentUser) {
     [currentUser],
   );
 
+  const rastrearEnvio = useCallback((dbId, enviar) => {
+    const p = enviar();
+    enviosEmVoo.current.set(dbId, p);
+    p.finally(() => {
+      if (enviosEmVoo.current.get(dbId) === p) enviosEmVoo.current.delete(dbId);
+    });
+    return p;
+  }, []);
+
+  const salvarAgora = useCallback(async () => {
+    await new Promise((r) => setTimeout(r, 50));
+    const novos = new Set(Object.keys(enviosAgendados.current));
+    for (const [dbId, falha] of [...falhasDeEnvio.current]) {
+      if (novos.has(dbId)) continue;
+      falhasDeEnvio.current.delete(dbId);
+      rastrearEnvio(dbId, falha.enviar);
+    }
+    for (const [dbId, enviar] of Object.entries(enviosAgendados.current)) {
+      clearTimeout(saveTimeouts.current[dbId]);
+      delete enviosAgendados.current[dbId];
+      rastrearEnvio(dbId, enviar);
+    }
+    await Promise.all([...enviosEmVoo.current.values()]);
+    if (falhasDeEnvio.current.size) {
+      const nomes = [...falhasDeEnvio.current.values()].map((f) => f.nome);
+      throw new Error(`não gravou ${nomes.join(", ")}`);
+    }
+  }, [rastrearEnvio]);
+
+  useEffect(
+    () => registrarFonteDeSalvamento("fichas", { nome: "Fichas", salvarAgora }),
+    [salvarAgora],
+  );
+
   const atualizarFicha = useCallback(
     (id, updater) => {
       setFichas((prev) => {
@@ -268,7 +307,7 @@ export function useFichas(currentUser) {
           clearTimeout(saveTimeouts.current[fichaAtual.dbId]);
         }
 
-        saveTimeouts.current[fichaAtual.dbId] = setTimeout(async () => {
+        const enviar = async () => {
           try {
             const res = await authFetch(
               `${API_URL}/fichas/${fichaAtual.dbId}`,
@@ -296,12 +335,26 @@ export function useFichas(currentUser) {
 
               throw new Error(erro.error);
             }
+            falhasDeEnvio.current.delete(fichaAtual.dbId);
           } catch (err) {
             console.error("[API] Erro ao atualizar ficha:", err);
+            falhasDeEnvio.current.set(fichaAtual.dbId, {
+              nome:
+                fichaAtualizada.codigo ||
+                fichaAtualizada.nomeEquipamento ||
+                "uma ficha",
+              enviar,
+            });
           } finally {
             delete saveTimeouts.current[fichaAtual.dbId];
             pendingIds.current.delete(fichaAtual.dbId);
           }
+        };
+
+        enviosAgendados.current[fichaAtual.dbId] = enviar;
+        saveTimeouts.current[fichaAtual.dbId] = setTimeout(() => {
+          delete enviosAgendados.current[fichaAtual.dbId];
+          rastrearEnvio(fichaAtual.dbId, enviar);
         }, 800);
 
         return prev.map((f) =>
@@ -309,7 +362,7 @@ export function useFichas(currentUser) {
         );
       });
     },
-    [authFetch],
+    [authFetch, rastrearEnvio],
   );
 
   const revisarFicha = useCallback(

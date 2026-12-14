@@ -1,377 +1,301 @@
-import { OPERACOES, INSTRUMENTOS_TAF } from "../../data/fichaTemplate";
+import { useLayoutEffect } from "react";
+import { useInstrumentosTaf } from "../../data/instrumentosTaf";
+import "./taf-impressao/taf-impressao.css";
+import { usarRecursosTaf } from "./taf-impressao/recursosTaf";
+import { semUsuariosOcultos } from "../../utils/usuarioOculto";
+
+const DATA_VAZIA = "__ / __ / ____";
+
+function formatarData(valor) {
+  if (!valor) return "";
+  const s = String(valor);
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : s;
+}
+
+function Campo({ rotulo, valor, data = false, className = "" }) {
+  const texto = data ? formatarData(valor) : valor;
+  return (
+    <div className={`taf2-campo ${className}`}>
+      <label>{rotulo}</label>
+      {texto ? (
+        <span className="taf2-valor">{texto}</span>
+      ) : data ? (
+        <span className="taf2-data-vazia">{DATA_VAZIA}</span>
+      ) : null}
+    </div>
+  );
+}
+
+function Check({ marcado }) {
+  return <i className={`taf2-check ${marcado ? "marcado" : ""}`} />;
+}
+
+function Aplicavel({ naoAplicavel }) {
+  return (
+    <div className="taf2-aplica">
+      <span>
+        <Check marcado={!naoAplicavel} />
+        Aplicável
+      </span>
+      <span>
+        <Check marcado={!!naoAplicavel} />
+        Não aplicável
+      </span>
+    </div>
+  );
+}
+
+function Medida({ rotulo, valor, className = "" }) {
+  return (
+    <div className={`taf2-medida ${className}`}>
+      <label>{rotulo}</label>
+      <span className="taf2-caixa">{valor || ""}</span>
+    </div>
+  );
+}
+
+function Assinatura({ titulo, assinatura }) {
+  const a = assinatura || {};
+  return (
+    <div>
+      <div className="taf2-assin-area">
+        {a.dataUrl ? <img src={a.dataUrl} alt="Assinatura" /> : null}
+      </div>
+      <div className="taf2-assin-linha">
+        <b>{titulo}</b>
+        {a.nome ? (
+          <span className="taf2-quem">
+            {a.nome}
+            {a.data ? ` · ${formatarData(a.data)}` : ""}
+          </span>
+        ) : (
+          <span>Nome e assinatura</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Outro() {
+  return (
+    <div className="taf2-equip-item">
+      <Check />
+      <span className="taf2-outro">
+        Outro: <i />
+      </span>
+    </div>
+  );
+}
 
 export default function PrintViewTAF({ ficha, op, isBook = false }) {
-  const { tafData } = ficha;
+  const taf = ficha.tafData || {};
+  const megger = taf.megger || {};
+  const hiPot = taf.hiPot || {};
+  const assinaturas = ficha.assinaturas || {};
+  const usados = new Set(taf.instrumentosSelecionados || []);
+  const { instrumentos: listaInstrumentos } = useInstrumentosTaf();
+  const instrumentos = usados.size
+    ? listaInstrumentos.filter((inst) => usados.has(inst.id))
+    : listaInstrumentos;
+  const idCurto = String(ficha.id ?? "").slice(0, 8).toUpperCase();
+
+  useLayoutEffect(() => usarRecursosTaf(), []);
 
   return (
     <div
       className={
-        isBook
-          ? "print-view-root taf-pdf"
-          : "print-view-root print-only taf-pdf"
+        isBook ? "print-view-root taf2" : "print-view-root print-only taf2"
       }
     >
-      <div className="taf-pdf-header">
-        <div className="taf-pdf-logo">
-          <div className="brand">
-            IndusPower <br />
-            <span>Powering Solutions</span>
+      <header className="taf2-topo">
+        <div className="taf2-logo-ip" role="img" aria-label="IndusPower" />
+        <div className="taf2-titulo">
+          <div className="taf2-sobre">Formulário</div>
+          <h1>Ficha de TAF</h1>
+          <div className="taf2-sub">
+            Energização e testes &nbsp;·&nbsp; Cabeamento / Comissionamento
           </div>
         </div>
-        <div className="taf-pdf-title">
-          <h1>FORMULÁRIO</h1>
+        <div className="taf2-id">
+          <div className="taf2-id-linha">
+            <span className="taf2-rot">ID</span>
+            <span className="taf2-val">{idCurto}</span>
+          </div>
+          <div
+            className="taf2-logo-gestor"
+            role="img"
+            aria-label="Gestor de Fichas"
+          />
         </div>
-        <div className="taf-pdf-id">
-          ( ID:{" "}
-          <span>
-            {String(ficha.id ?? "")
-              .slice(0, 8)
-              .toUpperCase()}
-          </span>{" "}
-          )
+      </header>
+
+      <section className="taf2-card">
+        <div className="taf2-cab">
+          <h2>
+            <span className="taf2-num">1</span>Dados gerais
+          </h2>
+          <div className="taf2-aplica">
+            <span>
+              <Check marcado={!!taf.testExecutedWithClient} />
+              Teste executado com o cliente
+            </span>
+            <span>
+              <Check marcado={!!taf.testExecutedWithoutClient} />
+              Teste executado sem o cliente
+            </span>
+          </div>
         </div>
-      </div>
+        <div className="taf2-campos">
+          <Campo className="taf2-c4" rotulo="Nome do quadro / painel" valor={ficha.nomeEquipamento} />
+          <Campo className="taf2-c2 taf2-fim" rotulo="Identificador" valor={taf.identificador} />
+          <Campo className="taf2-c2" rotulo="IND" valor={ficha.numeroInd} />
+          <Campo className="taf2-c2" rotulo="TAG" valor={ficha.tag} />
+          <Campo className="taf2-c2 taf2-fim" rotulo="Tensão" valor={taf.tensao} />
+          <Campo className="taf2-c2" rotulo="Obra" valor={ficha.obra} />
+          <Campo className="taf2-c2" rotulo="Cliente" valor={ficha.cliente} />
+          <Campo className="taf2-c2 taf2-fim" rotulo="Data do teste" valor={taf.dataTeste} data />
+          <Campo className="taf2-c4 taf2-ult" rotulo="Testadores" valor={semUsuariosOcultos(taf.testadores)} />
+          <Campo className="taf2-c2 taf2-fim taf2-ult" rotulo="Data de fechamento" valor={taf.dataTermino} data />
+        </div>
+      </section>
 
-      <table className="taf-pdf-table compact no-border">
-        <tbody>
-          <tr>
-            <td className="w-50 border">
-              <div className="flex items-center gap-2">
-                <div
-                  className={`check-box ${tafData.testExecutedWithClient ? "checked" : ""}`}
-                ></div>
-                TESTE EXECUTADO COM O CLIENTE
-              </div>
-            </td>
-            <td className="w-50 border">
-              <div className="flex items-center gap-2">
-                <div
-                  className={`check-box ${tafData.testExecutedWithoutClient ? "checked" : ""}`}
-                ></div>
-                TESTE EXECUTADO SEM O CLIENTE
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <section className="taf2-card">
+        <div className="taf2-cab">
+          <h2>
+            <span className="taf2-num">2</span>Equipamentos utilizados nos ensaios
+          </h2>
+        </div>
+        <div className="taf2-equip">
+          {instrumentos.map((inst) => (
+            <div className="taf2-equip-item" key={inst.id}>
+              <Check marcado={usados.has(inst.id)} />
+              <span className="taf2-equip-nome">{inst.nome}</span>
+              <span className="taf2-serie">Série {inst.serie}</span>
+            </div>
+          ))}
+          {instrumentos.length % 2 === 1 && <Outro />}
+          <Outro />
+          <Outro />
+        </div>
+      </section>
 
-      <table
-        className="taf-pdf-table"
-        style={{ tableLayout: "fixed", width: "100%" }}
-      >
-        <tbody>
-          <tr>
-            <td colSpan="2" className="w-66">
-              <strong>Nome do quadro/painel:</strong>{" "}
-              {ficha.nomeEquipamento || "____________________"}
-            </td>
-            <td colSpan="1" className="w-33">
-              <strong>Identificador:</strong>{" "}
-              {tafData.identificador || "____________________"}
-            </td>
-          </tr>
-          <tr>
-            <td className="w-33">
-              <strong>IND:</strong> {ficha.numeroInd || "____________________"}
-            </td>
-            <td className="w-33">
-              <strong>TAG:</strong> {ficha.tag || "____________________"}
-            </td>
-            <td className="w-33">
-              <strong>Tensão:</strong>{" "}
-              {tafData.tensao || "____________________"}
-            </td>
-          </tr>
-          <tr>
-            <td className="w-33">
-              <strong>Obra:</strong> {ficha.obra || "____________________"}
-            </td>
-            <td className="w-33">
-              <strong>Cubículo:</strong>{" "}
-              {tafData.cubiculo || "____________________"}
-            </td>
-            <td className="w-33">
-              <strong>Cliente:</strong>{" "}
-              {ficha.cliente || "____________________"}
-            </td>
-          </tr>
-          <tr>
-            <td colSpan="2" className="w-66">
-              <strong>Testadores:</strong>{" "}
-              {tafData.testadores || "____________________"}
-            </td>
-            <td colSpan="1" className="w-33">
-              <strong>Data do teste:</strong>{" "}
-              {tafData.dataTeste || "__/__/____"}
-            </td>
-          </tr>
-          <tr>
-            <td className="w-33">
-              <strong>Prazo de entrega:</strong>{" "}
-              {tafData.dataTeste || "__/__/____"}
-            </td>
-            <td className="w-33">
-              <strong>Quem fez a proposta:</strong>{" "}
-              {tafData.quemFezProposta || "____________________"}
-            </td>
-            <td className="w-33">
-              <strong>Data de fechamento:</strong>{" "}
-              {tafData.dataTermino || "__/__/____"}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <section className="taf2-card">
+        <div className="taf2-cab">
+          <h2>
+            <span className="taf2-num">3</span>Teste de isolação Megger · circuito principal
+          </h2>
+          <Aplicavel naoAplicavel={taf.isNotApplicable} />
+        </div>
+        <div className="taf2-medidas">
+          <Medida rotulo={<>Fase <b>R × S</b></>} valor={megger.rs} />
+          <Medida rotulo={<>Fase <b>S × T</b></>} valor={megger.st} />
+          <Medida rotulo={<>Fase <b>R × T</b></>} valor={megger.rt} />
+          <Medida rotulo={<>Fase <b>R × N</b></>} valor={megger.rn} />
+          <Medida rotulo={<>Fase <b>S × N</b></>} valor={megger.sn} />
+          <Medida rotulo={<>Fase <b>T × N</b></>} valor={megger.tn} />
+          <Medida rotulo={<>Fase <b>R × GND</b></>} valor={megger.rgnd} />
+          <Medida rotulo={<>Fase <b>S × GND</b></>} valor={megger.sgnd} />
+          <Medida rotulo={<>Fase <b>T × GND</b></>} valor={megger.tgnd} />
+          <Medida rotulo={<b>N × GND</b>} valor={megger.ngnd} />
+          <Medida className="taf2-destaque" rotulo="TENSÃO APLICADA" valor={megger.tensaoAplicada} />
+        </div>
+      </section>
 
-      <div className="taf-pdf-section-header">
-        EQUIPAMENTOS UTILIZADOS NOS ENSAIOS
-      </div>
-      <table className="taf-pdf-table">
-        <tbody>
-          {(() => {
-            const selecionados = (tafData.instrumentosSelecionados || [])
-              .map((id) => INSTRUMENTOS_TAF.find((i) => i.id === id))
-              .filter(Boolean);
+      <section className="taf2-card">
+        <div className="taf2-cab">
+          <h2>
+            <span className="taf2-num">4</span>Teste de Hi-Pot · circuito principal
+          </h2>
+          <Aplicavel naoAplicavel={taf.hiPotNotApplicable} />
+        </div>
+        <div className="taf2-medidas taf2-hipot">
+          <Medida rotulo="Tensão aplicada" valor={hiPot.tensaoAplicada} />
+          <Medida rotulo={<>Corrente de fuga <b>R</b></>} valor={hiPot.leakageR} />
+          <Medida rotulo={<>Corrente de fuga <b>S</b></>} valor={hiPot.leakageS} />
+          <Medida rotulo={<>Corrente de fuga <b>T</b></>} valor={hiPot.leakageT} />
+        </div>
+      </section>
 
-            const rows = [];
-            for (let i = 0; i < selecionados.length; i += 2) {
-              rows.push(selecionados.slice(i, i + 2));
-            }
-
-            if (rows.length === 0) {
+      <section className="taf2-card">
+        <div className="taf2-cab">
+          <h2>
+            <span className="taf2-num">5</span>Testes funcionais e visuais
+          </h2>
+          <Aplicavel naoAplicavel={taf.functionalNotApplicable} />
+        </div>
+        <table className="taf2-lista">
+          <thead>
+            <tr>
+              <th>Item de inspeção</th>
+              <th className="taf2-col">C<small>conforme</small></th>
+              <th className="taf2-col">NC<small>não conforme</small></th>
+              <th className="taf2-col">N/A<small>não aplicável</small></th>
+            </tr>
+          </thead>
+          <tbody>
+            {(op?.items || []).map((item, idx) => {
+              const res = ficha.items?.[idx]?.resultado;
               return (
-                <tr>
-                  <td
-                    colSpan="2"
-                    className="opacity-50"
-                    style={{ textAlign: "center" }}
-                  >
-                    Nenhum equipamento selecionado.
+                <tr key={item.id}>
+                  <td>
+                    <span className="taf2-n">{String(idx + 1).padStart(2, "0")}</span>
+                    {item.descricao}
+                  </td>
+                  <td className="taf2-col">
+                    <i className={`taf2-bola ${res === "ok" ? "marcado" : ""}`} />
+                  </td>
+                  <td className="taf2-col">
+                    <i className={`taf2-bola ${res === "erro" ? "marcado" : ""}`} />
+                  </td>
+                  <td className="taf2-col">
+                    <i className={`taf2-bola ${res === "na" ? "marcado" : ""}`} />
                   </td>
                 </tr>
               );
-            }
+            })}
+          </tbody>
+        </table>
+      </section>
 
-            return rows.map((row, idx) => (
-              <tr key={idx}>
-                <td className="w-50">
-                  {row[0] ? `${row[0].nome} (Série: ${row[0].serie})` : ""}
-                </td>
-                <td className="w-50">
-                  {row[1] ? `${row[1].nome} (Série: ${row[1].serie})` : ""}
-                </td>
-              </tr>
-            ));
-          })()}
-        </tbody>
-      </table>
-
-      <div className="taf-pdf-section-header flex justify-between items-center">
-        <span>TESTE DE ISOLAÇÃO MEGGER - CIRCUITO PRINCIPAL</span>
-        <div className="flex gap-4 font-normal text-[10px] items-center">
-          <div className="flex items-center gap-1">
-            <div
-              className={`check-box ${!tafData.isNotApplicable ? "checked" : ""}`}
-            ></div>{" "}
-            APLICÁVEL
-          </div>
-          <div className="flex items-center gap-1">
-            <div
-              className={`check-box ${tafData.isNotApplicable ? "checked" : ""}`}
-            ></div>{" "}
-            NÃO APLICÁVEL
-          </div>
+      <section className="taf2-card taf2-obs">
+        <div className="taf2-cab">
+          <h2>
+            <span className="taf2-num">6</span>Observações finais
+          </h2>
         </div>
-      </div>
-      <div className="taf-pdf-megger-grid">
-        <div className="megger-rows">
-          <div className="megger-cell">
-            FASE R x S: <span>{tafData.megger?.rs}</span>
-          </div>
-          <div className="megger-cell">
-            FASE S x T: <span>{tafData.megger?.st}</span>
-          </div>
-          <div className="megger-cell">
-            FASE R x T: <span>{tafData.megger?.rt}</span>
-          </div>
-          <div className="megger-cell">
-            FASE R x N: <span>{tafData.megger?.rn}</span>
-          </div>
-          <div className="megger-cell">
-            FASE S x N: <span>{tafData.megger?.sn}</span>
-          </div>
-          <div className="megger-cell">
-            FASE T x N: <span>{tafData.megger?.tn}</span>
-          </div>
-          <div className="megger-cell">
-            FASE R x GND: <span>{tafData.megger?.rgnd}</span>
-          </div>
-          <div className="megger-cell">
-            FASE S x GND: <span>{tafData.megger?.sgnd}</span>
-          </div>
-          <div className="megger-cell">
-            FASE T x GND: <span>{tafData.megger?.tgnd}</span>
-          </div>
-          <div className="megger-cell">
-            N x GND: <span>{tafData.megger?.ngnd}</span>
-          </div>
-          <div className="megger-cell full">
-            TENSÃO APLICADA: <span>{tafData.megger?.tensaoAplicada}</span>
-          </div>
+        <div className="taf2-linhas">
+          {ficha.observacoes ? (
+            ficha.observacoes
+          ) : (
+            <span className="taf2-vazio">Sem observações.</span>
+          )}
         </div>
-      </div>
-
-      <div className="taf-pdf-section-header flex justify-between items-center">
-        <span>TESTE DE HI-POT - CIRCUITO PRINCIPAL</span>
-        <div className="flex gap-4 font-normal text-[10px] items-center">
-          <div className="flex items-center gap-1">
-            <div
-              className={`check-box ${!tafData.hiPotNotApplicable ? "checked" : ""}`}
-            ></div>{" "}
-            APLICÁVEL
-          </div>
-          <div className="flex items-center gap-1">
-            <div
-              className={`check-box ${tafData.hiPotNotApplicable ? "checked" : ""}`}
-            ></div>{" "}
-            NÃO APLICÁVEL
-          </div>
-        </div>
-      </div>
-      <table className="taf-pdf-table">
-        <tbody>
-          <tr>
-            <td>
-              TENSÃO APLICADA: <strong>{tafData.hiPot?.tensaoAplicada}</strong>
-            </td>
-            <td>
-              CORRENTE DE FUGA R: <strong>{tafData.hiPot?.leakageR}</strong>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              CORRENTE DE FUGA S: <strong>{tafData.hiPot?.leakageS}</strong>
-            </td>
-            <td>
-              CORRENTE DE FUGA T: <strong>{tafData.hiPot?.leakageT}</strong>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div className="taf-pdf-section-header flex justify-between items-center">
-        <span>TESTES FUNCIONAIS E VISUAIS</span>
-        <div className="flex gap-4 font-normal text-[10px] items-center">
-          <div className="flex items-center gap-1">
-            <div
-              className={`check-box ${!tafData.functionalNotApplicable ? "checked" : ""}`}
-            ></div>{" "}
-            APLICÁVEL
-          </div>
-          <div className="flex items-center gap-1">
-            <div
-              className={`check-box ${tafData.functionalNotApplicable ? "checked" : ""}`}
-            ></div>{" "}
-            NÃO APLICÁVEL
-          </div>
-        </div>
-      </div>
-      <table className="taf-pdf-checklist">
-        <thead>
-          <tr>
-            <th className="text-left p-left">ÍTEM DE INSPEÇÃO</th>
-            <th className="w-10">NC</th>
-            <th className="w-10">C</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(op?.items || []).map((item, idx) => {
-            const res = ficha.items?.[idx]?.resultado;
-            return (
-              <tr key={item.id}>
-                <td className="p-left">&gt;&gt; {item.descricao}</td>
-                <td className="text-center">{res === "na" ? "X" : ""}</td>
-                <td className="text-center">{res === "ok" ? "X" : ""}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      <div className="taf-pdf-section-header">OBSERVAÇÕES FINAIS</div>
-      <div className="taf-pdf-notes">
-        {ficha.observacoes || "Sem observações."}
-      </div>
+      </section>
 
       {ficha.alteracoesFeitas && (
-        <div style={{ marginTop: "10px" }}>
-          <div className="taf-pdf-section-header">
-            ALTERAÇÕES FEITAS APÓS FINALIZAÇÃO
+        <section className="taf2-card">
+          <div className="taf2-cab">
+            <h2>
+              <span className="taf2-num">7</span>Alterações feitas após finalização
+            </h2>
           </div>
-          <div className="taf-pdf-notes">{ficha.alteracoesFeitas}</div>
-        </div>
+          <div className="taf2-linhas">{ficha.alteracoesFeitas}</div>
+        </section>
       )}
 
-      <table
-        className="taf-pdf-signatures-table"
-        style={{
-          width: "100%",
-          tableLayout: "fixed",
-          borderCollapse: "collapse",
-        }}
-      >
-        <tbody>
-          <tr>
-            <td
-              className="taf-sig-box"
-              style={{ width: "33.33%", padding: "1px", overflow: "hidden" }}
-            >
-              <div className="sig-line">
-                {ficha.assinaturas?.tecnico?.dataUrl ? (
-                  <img
-                    src={ficha.assinaturas?.tecnico?.dataUrl}
-                    alt="Assinatura"
-                  />
-                ) : (
-                  <div style={{ height: "70px" }}></div>
-                )}
-              </div>
-              <p>TÉCNICO</p>
-            </td>
-            <td
-              className="taf-sig-box"
-              style={{ width: "33.33%", padding: "1px", overflow: "hidden" }}
-            >
-              <div className="sig-line">
-                {ficha.assinaturas?.supervisor?.dataUrl ? (
-                  <img
-                    src={ficha.assinaturas?.supervisor?.dataUrl}
-                    alt="Assinatura"
-                  />
-                ) : (
-                  <div style={{ height: "70px" }}></div>
-                )}
-              </div>
-              <p>SUPERVISOR</p>
-            </td>
-            <td
-              className="taf-sig-box"
-              style={{ width: "33.33%", padding: "1px", overflow: "hidden" }}
-            >
-              <div className="sig-line">
-                {ficha.assinaturas?.qualidade?.dataUrl ? (
-                  <img
-                    src={ficha.assinaturas?.qualidade?.dataUrl}
-                    alt="Assinatura"
-                  />
-                ) : (
-                  <div style={{ height: "70px" }}></div>
-                )}
-              </div>
-              <p>RESP. QUALIDADE</p>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="taf2-assin">
+        <Assinatura titulo="TÉCNICO" assinatura={assinaturas.tecnico} />
+        <Assinatura titulo="SUPERVISOR" assinatura={assinaturas.supervisor} />
+        <Assinatura titulo="RESP. QUALIDADE" assinatura={assinaturas.qualidade} />
+      </div>
+
+      <footer className="taf2-rodape">
+        <span>
+          <b>Gestor de Fichas</b> · IndusPower · Ficha de TAF (operação 50)
+        </span>
+        <span>{idCurto ? `ID ${idCurto}` : ""}</span>
+      </footer>
     </div>
   );
 }

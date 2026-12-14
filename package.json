@@ -23,6 +23,7 @@
     "@capacitor/share": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
+    "@capawesome/capacitor-live-update": "^8.10.0",
     "@supabase/supabase-js": "^2.105.3",
     "lucide-react": "^1.16.0",
     "qrcode": "^1.5.4",

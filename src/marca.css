@@ -7,7 +7,6 @@ html[data-theme="dark"] img.marca-clara {
 html[data-theme="dark"] img.marca-escura {
   display: block;
 }
-
 .despedida {
   padding: 24px;
   text-align: center;
@@ -77,8 +76,211 @@ html[data-theme="dark"] .despedida-progresso {
     transform: scale(0.98);
   }
 }
-
 html[data-theme="dark"] .home-logo-img {
   background: #1a4b50;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+:root {
+  --border-color: var(--border);
+  --bg-hover: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] {
+  --bg-hover: rgba(255, 255, 255, 0.06);
+}
+@media (hover: none) {
+  .rnc-tabela tbody tr:hover {
+    background: transparent;
+  }
+}
+.confirm-modal.confirm-modal--itens {
+  max-width: 400px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.confirm-modal--itens .confirm-modal-message {
+  margin-bottom: 12px;
+}
+
+.confirm-modal-itens {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm-modal-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.confirm-modal-item-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.confirm-modal-ir {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--blue-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.campo-destaque {
+  outline: 3px solid var(--amber) !important;
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+  animation: campo-destaque-pisca 1s ease-in-out 3;
+}
+
+@keyframes campo-destaque-pisca {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campo-destaque {
+    animation: none;
+  }
+}
+.new-ficha-ciente {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 2px 0;
+}
+
+.new-ficha-ciente-texto {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.new-ficha-ciente-caixa {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.new-ficha-ciente-caixa input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--blue-primary);
+}
+
+.new-ficha-ciente .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.colecao-titulo-editar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.colecao-titulo-editar:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.confirm-modal.renomear-projeto {
+  max-width: 440px;
+  text-align: left;
+}
+
+.renomear-projeto .confirm-modal-message {
+  margin-bottom: 14px;
+}
+
+.renomear-projeto-rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.renomear-projeto-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.renomear-projeto-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.renomear-projeto-ind {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.renomear-projeto-erro {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--red);
+}
+
+.renomear-projeto .btn-modal-confirm:disabled,
+.renomear-projeto .btn-modal-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.header-titulo-editar {
+  width: 26px;
+  height: 26px;
+  margin-left: 8px;
+  vertical-align: middle;
 }

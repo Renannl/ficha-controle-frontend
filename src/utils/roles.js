@@ -12,23 +12,36 @@ export function cargosDe(user) {
   return [];
 }
 
-// "tem cargo X?" — ex.: temCargo(user, "taf")
 export function temCargo(user, cargo) {
   return cargosDe(user).includes(cargo);
 }
 
-// "tem pelo menos um destes cargos?"
 export function temAlgumCargo(user, cargosLista) {
   const cargos = cargosDe(user);
   return cargosLista.some((c) => cargos.includes(c));
 }
 
-// "é admin?" (papel global, decisão à parte)
 export function ehAdmin(user) {
   return user?.role === "admin";
 }
 
-// União dos presets de vários cargos (usado no UserForm).
+export const CARGO_INSTRUMENTOS = "instrumentos";
+export const PERMISSAO_INSTRUMENTOS = "taf_instrumentos";
+
+export function podeGerirInstrumentos(user) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  if (cargosDe(user).includes(CARGO_INSTRUMENTOS)) return true;
+  const permissoes = Array.isArray(user.permissoes) ? user.permissoes : [];
+  return permissoes.includes(PERMISSAO_INSTRUMENTOS);
+}
+
+export function soGereInstrumentos(user) {
+  if (!user || user.role === "admin") return false;
+  const cargos = cargosDe(user);
+  return cargos.length === 1 && cargos[0] === CARGO_INSTRUMENTOS;
+}
+
 export function presetsDeCargos(cargos, ROLE_PRESETS) {
   const set = new Set();
   (cargos || []).forEach((c) => {

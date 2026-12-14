@@ -2,7 +2,10 @@ import SignatureCanvas from "./SignatureCanvas";
 
 export default function SignatureBlock({ role, sig, onNameChange, onSign }) {
   return (
-    <div className="signature-block animate-fadeIn">
+    <div
+      className="signature-block animate-fadeIn"
+      data-campo={`assinatura-${role.key}`}
+    >
       <div className="signature-block-header">
         <span className="signature-role">{role.label}</span>
 

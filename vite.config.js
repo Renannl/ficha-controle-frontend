@@ -2,6 +2,14 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import legacy from "@vitejs/plugin-legacy";
+import temaLaranjaDoTeste from "./scripts/tema-laranja-postcss.js";
+
+function carimboDeBuild() {
+  if (process.env.BUILD_ID) return process.env.BUILD_ID;
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -43,6 +51,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           cleanupOutdatedCaches: true, 
 
+          skipWaiting: true,
+          clientsClaim: true,
           navigateFallback: null,
           globPatterns: ["**/*.{js,css,ico,png,svg,woff2}"],
           runtimeCaching: [
@@ -91,6 +101,8 @@ export default defineConfig(({ mode }) => {
       }),
     ],
 
+    css: isApp ? { postcss: { plugins: [temaLaranjaDoTeste()] } } : undefined,
+
     server: {
       host: "0.0.0.0",
       port: 5173,
@@ -115,6 +127,8 @@ export default defineConfig(({ mode }) => {
 
     build: {
       sourcemap: false,
+      assetsInlineLimit: (arquivo) =>
+        arquivo.replace(/\\/g, "/").includes("/taf-impressao/") ? true : undefined,
       rollupOptions: {
         output: {
           chunkFileNames: "assets/[hash].js",
@@ -125,5 +139,6 @@ export default defineConfig(({ mode }) => {
     },
 
     envPrefix: "VITE_",
+    define: { __BUILD_ID__: JSON.stringify(carimboDeBuild()) },
   };
 });

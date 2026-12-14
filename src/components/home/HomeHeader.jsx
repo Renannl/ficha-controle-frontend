@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { ROLES } from "../../data/users";
 import { getRoleColor } from "../../utils/roleColors";
+import { useFotoDoUsuario } from "../../utils/useFotoDoUsuario";
 import NotificationBell from "./NotificationBell";
 import {
   Moon,
@@ -34,6 +36,11 @@ export default function HomeHeader({
   const primeiroNome = (user?.nome || "Usuário").split(" ")[0];
   const roleColor = getRoleColor(user?.role) || "#64748b";
 
+  const foto = useFotoDoUsuario(user?.username);
+  const [fotoQuebrada, setFotoQuebrada] = useState(false);
+  useEffect(() => setFotoQuebrada(false), [foto]);
+  const mostrarFoto = Boolean(foto) && !fotoQuebrada;
+
   const dataHoje = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "2-digit",
@@ -65,8 +72,15 @@ export default function HomeHeader({
     <>
       <div className="user-bar">
         <div className="user-info">
-          <div className="user-avatar" style={{ background: roleColor }}>
-            {(user?.nome || "?")[0].toUpperCase()}
+          <div
+            className={`user-avatar${mostrarFoto ? " user-avatar--foto" : ""}`}
+            style={{ background: roleColor }}
+          >
+            {mostrarFoto ? (
+              <img src={foto} alt="" onError={() => setFotoQuebrada(true)} />
+            ) : (
+              (user?.nome || "?")[0].toUpperCase()
+            )}
           </div>
 
           <div className="user-identity">

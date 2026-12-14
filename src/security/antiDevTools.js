@@ -1,3 +1,4 @@
+
 const IS_PRODUCTION = import.meta.env.PROD
 const DEVTOOLS_DISABLED = import.meta.env.VITE_DISABLE_DEVTOOLS === 'true'
 
@@ -50,6 +51,7 @@ function detectDevToolsDebugger() {
 
   function check() {
     const start = performance.now()
+    // eslint-disable-next-line no-debugger
     debugger
     const end = performance.now()
 

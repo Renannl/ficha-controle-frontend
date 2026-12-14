@@ -1,3 +1,4 @@
+
 const ALLOWED_ORIGINS = (import.meta.env.VITE_APP_ALLOWED_ORIGINS || '')
   .split(',')
   .map(o => o.trim())

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { aplicarSePendente } from "../native/atualizacao";
 
 export function useAuth() {
   const [user, setUser] = useState(null);
@@ -121,7 +122,9 @@ export function useAuth() {
       }
     }
 
-    window.location.href = "/login";
+    aplicarSePendente().then((recarregou) => {
+      if (!recarregou) window.location.href = "/login";
+    });
   }
 
   return {

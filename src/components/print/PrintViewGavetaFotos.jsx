@@ -1,16 +1,5 @@
 import React from "react";
 
-/* =====================================================================
-   PrintViewGavetaFotos — imprime o relatório fotográfico de UMA gaveta.
-   ---------------------------------------------------------------------
-   Usado dentro do PDF do painel CCM: cada gaveta renderiza este bloco.
-   Recebe:
-     gaveta   — objeto da gaveta (usa gaveta.dados.fotos)
-     ficha    — ficha mestre (para cliente / IND compartilhado)
-     numeroG  — número da gaveta (ex.: 3 → "Gaveta 03")
-     isBook   — true dentro do Book (sem classe "print-only")
-   ===================================================================== */
-
 const HEADER_BG = "#1a4b50";
 const HEADER_FG = "#fff";
 const BORDER_COLOR = "#333";
@@ -32,7 +21,6 @@ export default function PrintViewGavetaFotos({
   const numeroFormatado = `G${String(numeroG).padStart(2, "0")}`;
   const indCompartilhado = ficha?.numeroInd || ficha?.dados?.numeroInd || "—";
 
-  // Layout idêntico ao PrintViewFotos, mas com o cabeçalho "— Gaveta NN —"
   return (
     <div
       className={
@@ -202,3 +190,4 @@ export default function PrintViewGavetaFotos({
     </div>
   );
 }
+

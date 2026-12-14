@@ -1,9 +1,11 @@
+
 export const ROLE_COLORS = {
   admin: "#5b8def",
   montagem: "#f8bc5a",
   barramento: "#5969f3",
   cabeamento: "#4e944e",
   taf: "#2fa6b5",
+  instrumentos: "#8b5cf6",
 };
 
 export const ROLE_LABELS = {
@@ -12,6 +14,7 @@ export const ROLE_LABELS = {
   barramento: "Barramento",
   cabeamento: "Cabeamento",
   taf: "Técnico TAF",
+  instrumentos: "Instrumentos da TAF",
 };
 
 const ROLE_ORDER = [
@@ -19,6 +22,7 @@ const ROLE_ORDER = [
   "barramento",
   "cabeamento",
   "taf",
+  "instrumentos",
   "admin",
 ];
 

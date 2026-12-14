@@ -3,12 +3,16 @@ import SignatureBlock from "./SignatureBlock";
 import SignatureFinalize from "./SignatureFinalize";
 
 function getRoles(ficha) {
-  const isFoto = String(ficha?.operacao ?? "") === "80";
-  return [
-    { key: "tecnico", label: isFoto ? "Executante" : "Técnico" },
-    { key: "supervisor", label: "Supervisor de Produção" },
-    { key: "qualidade", label: "Responsável pela Qualidade" },
-  ];
+  const operacao = String(ficha?.operacao ?? "");
+  const roles = [];
+
+  if (operacao === "50") roles.push({ key: "tecnico", label: "Técnico" });
+  if (operacao === "80") roles.push({ key: "tecnico", label: "Executante" });
+
+  roles.push({ key: "supervisor", label: "Supervisor de Produção" });
+  roles.push({ key: "qualidade", label: "Responsável pela Qualidade" });
+
+  return roles;
 }
 
 export default function SignatureSection({
@@ -18,8 +22,8 @@ export default function SignatureSection({
   onNameChange,
   onFinalizar,
 }) {
-  const isFoto = String(ficha?.operacao ?? "") === "80";
   const roles = getRoles(ficha);
+  const descricao = roles.map((role) => role.label).join(", ");
 
   return (
     <div className="signatures-section">
@@ -46,11 +50,7 @@ export default function SignatureSection({
 
           <div>
             <h2>Assinaturas</h2>
-            <p>
-              {isFoto
-                ? "Executante, Supervisor e Responsável pela Qualidade"
-                : "Técnico, Supervisor e Responsável pela Qualidade"}
-            </p>
+            <p>{descricao}</p>
           </div>
         </div>
       </div>

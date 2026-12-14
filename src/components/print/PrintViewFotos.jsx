@@ -4,7 +4,11 @@ const HEADER_BG = "#1a4b50";
 const HEADER_FG = "#fff";
 const BORDER_COLOR = "#333";
 
-export default function PrintViewFotos({ ficha, isBook = false }) {
+export default function PrintViewFotos({
+  ficha,
+  isBook = false,
+  titulo = "RELATÓRIO FOTOGRÁFICO",
+}) {
   const fotos = ficha?.fotoData?.fotos || [];
 
   const FOTOS_POR_PAGINA = 6;
@@ -52,7 +56,7 @@ export default function PrintViewFotos({ ficha, isBook = false }) {
                 </div>
               </div>
               <div style={{ fontSize: 11, fontWeight: 700 }}>
-                RELATÓRIO FOTOGRÁFICO
+                {titulo}
               </div>
               <div
                 style={{

@@ -13,6 +13,20 @@ import ImportarColecaoFlow from "../excel/ImportarColecaoFlow";
 
 const CODIGO_OPERACAO_FOTOS = "80";
 
+function estadoProducao(ficha) {
+  const aprovacao = String(ficha?.statusAprovacao ?? "").toLowerCase();
+  const status = String(ficha?.status ?? "").toLowerCase();
+
+  if (aprovacao === "aprovado") return { texto: "Aprovada", cor: "aprovada" };
+  if (aprovacao === "reprovado")
+    return { texto: "Reprovada", cor: "reprovada" };
+  if (status === "finalizada")
+    return { texto: "Aguardando aprovação", cor: "aguardando" };
+  if (status === "andamento" || status === "em andamento")
+    return { texto: "Em produção", cor: "andamento" };
+  return { texto: "Não iniciada", cor: "nova" };
+}
+
 export default function NewFichaMenu({
   show,
   onClose,
@@ -27,6 +41,9 @@ export default function NewFichaMenu({
   const [tipoFotosSelecionado, setTipoFotosSelecionado] = useState(null);
 
   const [mostrarImportar, setMostrarImportar] = useState(false);
+
+  const [pendente, setPendente] = useState(null);
+  const [ciente, setCiente] = useState(false);
 
   if (!show) return null;
 
@@ -43,7 +60,6 @@ export default function NewFichaMenu({
 
   const fichasProducao = fichasDaColecao.filter((f) => {
     if (String(f.operacao) !== "10") return false;
-    if (f.statusAprovacao !== "aprovado") return false;
 
     const jaTemTaf = fichasDaColecao.some(
       (t) =>
@@ -56,7 +72,6 @@ export default function NewFichaMenu({
 
   const fichasProducaoFotos = fichasDaColecao.filter((f) => {
     if (String(f.operacao) !== "10") return false;
-    if (f.statusAprovacao !== "aprovado") return false;
 
     const jaTemEsseTipo = fichasDaColecao.some(
       (t) =>
@@ -73,7 +88,7 @@ export default function NewFichaMenu({
       alert(
         "Nenhuma ficha de produção disponível para vincular.\n\n" +
           "Verifique se:\n" +
-          "• A ficha de produção já foi aprovada\n" +
+          "• Esta coleção já tem uma ficha de produção\n" +
           "• Ela ainda não possui uma TAF vinculada",
       );
       return;
@@ -90,24 +105,50 @@ export default function NewFichaMenu({
     setEtapa("selecionar-producao-fotos");
   };
 
-  const handleSelecionarProducao = (ficha, tipo) => {
+  const abrirFicha = (ficha, tipo, extras = null) => {
     if (tipo === "fotos") {
-      onCreateFicha(tipo, ficha, tipoFotosSelecionado);
+      onCreateFicha(tipo, ficha, tipoFotosSelecionado, extras);
     } else {
-      onCreateFicha(tipo, ficha);
+      onCreateFicha(tipo, ficha, null, extras);
     }
     setEtapa("menu");
     setTipoFotosSelecionado(null);
+    setPendente(null);
+    setCiente(false);
+  };
+
+  const handleSelecionarProducao = (ficha, tipo) => {
+    if (estadoProducao(ficha).cor === "aprovada") {
+      abrirFicha(ficha, tipo);
+      return;
+    }
+    setPendente({ ficha, tipo });
+    setCiente(false);
+    setEtapa("confirmar");
+  };
+
+  const handleConfirmarSemAnterior = () => {
+    if (!pendente || !ciente) return;
+    abrirFicha(pendente.ficha, pendente.tipo, {
+      abertaSemAnterior: {
+        por: user?.nome || user?.username || "desconhecido",
+        em: new Date().toISOString(),
+        situacaoProducao: estadoProducao(pendente.ficha).texto,
+      },
+    });
   };
 
   const handleClose = () => {
     setEtapa("menu");
     setTipoFotosSelecionado(null);
+    setPendente(null);
+    setCiente(false);
     onClose();
   };
 
   const getTitulo = () => {
     if (etapa === "tipo-fotos") return "Tipo de Relatório Fotográfico";
+    if (etapa === "confirmar") return "Abrir antes da hora?";
     if (etapa === "selecionar-producao") return "Vincular Ficha TAF";
     if (etapa === "selecionar-producao-fotos") {
       return tipoFotosSelecionado === "tecnica"
@@ -119,6 +160,7 @@ export default function NewFichaMenu({
 
   const getSubtitulo = () => {
     if (etapa === "tipo-fotos") return "Escolha o tipo de registro fotográfico";
+    if (etapa === "confirmar") return "A ficha de produção ainda não foi aprovada";
     if (
       etapa === "selecionar-producao" ||
       etapa === "selecionar-producao-fotos"
@@ -136,12 +178,22 @@ export default function NewFichaMenu({
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {(etapa === "selecionar-producao" ||
                 etapa === "selecionar-producao-fotos" ||
+                etapa === "confirmar" ||
                 etapa === "tipo-fotos") && (
                 <button
                   className="new-ficha-close-btn"
                   onClick={() => {
-                    if (etapa === "tipo-fotos") setEtapa("menu");
-                    else setEtapa("menu");
+                    if (etapa === "confirmar") {
+                      setEtapa(
+                        pendente?.tipo === "fotos"
+                          ? "selecionar-producao-fotos"
+                          : "selecionar-producao",
+                      );
+                      setPendente(null);
+                      setCiente(false);
+                      return;
+                    }
+                    setEtapa("menu");
                     setTipoFotosSelecionado(null);
                   }}
                 >
@@ -196,6 +248,48 @@ export default function NewFichaMenu({
             </div>
           )}
 
+          {etapa === "confirmar" && pendente && (
+            <div className="new-ficha-ciente">
+              <p className="new-ficha-ciente-texto">
+                A ficha de produção{" "}
+                <b>
+                  {pendente.ficha.codigo} — IND {pendente.ficha.numeroInd}
+                </b>{" "}
+                está como{" "}
+                <span
+                  className={`new-ficha-opt-estado ${estadoProducao(pendente.ficha).cor}`}
+                >
+                  {estadoProducao(pendente.ficha).texto}
+                </span>
+                . Você pode abrir{" "}
+                {pendente.tipo === "fotos"
+                  ? "o relatório fotográfico"
+                  : "a ficha de TAF"}{" "}
+                mesmo assim.
+              </p>
+
+              <label className="new-ficha-ciente-caixa">
+                <input
+                  type="checkbox"
+                  checked={ciente}
+                  onChange={(e) => setCiente(e.target.checked)}
+                />
+                <span>
+                  Concordo em abrir esta ficha sem a ficha de produção estar
+                  aprovada.
+                </span>
+              </label>
+
+              <button
+                className="btn btn-primary w-full"
+                disabled={!ciente}
+                onClick={handleConfirmarSemAnterior}
+              >
+                Abrir a ficha
+              </button>
+            </div>
+          )}
+
           {etapa === "selecionar-producao" && (
             <div className="new-ficha-options">
               {fichasProducao.map((f) => (
@@ -213,6 +307,11 @@ export default function NewFichaMenu({
                     </span>
                     <span className="new-ficha-opt-desc">
                       {f.nomeEquipamento || f.obra || "Sem descrição"}
+                    </span>
+                    <span
+                      className={`new-ficha-opt-estado ${estadoProducao(f).cor}`}
+                    >
+                      {estadoProducao(f).texto}
                     </span>
                   </div>
                 </button>
@@ -233,8 +332,8 @@ export default function NewFichaMenu({
                   Nenhuma ficha de produção disponível.
                   <br />
                   <br />
-                  Verifique se a ficha de produção já foi <b>aprovada</b> e se
-                  ainda não possui este tipo de relatório.
+                  Verifique se esta coleção já tem uma ficha de produção e se
+                  ela ainda não possui este tipo de relatório.
                 </div>
               ) : (
                 fichasProducaoFotos.map((f) => (
@@ -252,6 +351,11 @@ export default function NewFichaMenu({
                       </span>
                       <span className="new-ficha-opt-desc">
                         {f.nomeEquipamento || f.obra || "Sem descrição"}
+                      </span>
+                      <span
+                        className={`new-ficha-opt-estado ${estadoProducao(f).cor}`}
+                      >
+                        {estadoProducao(f).texto}
                       </span>
                     </div>
                   </button>

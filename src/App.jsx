@@ -10,18 +10,29 @@ import { useColecoes } from "./hooks/useColecoes";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import ModalAssinaturaObrigatoria from "./components/signatures/ModalAssinaturaObrigatoria";
 import PermissaoNotificacoes from "./native/PermissaoNotificacoes";
-import Despedida, { DURACAO_TELA_MS } from "./components/Despedida";
+import AvisoAtualizacao from "./native/AvisoAtualizacao";
+import Despedida from "./components/Despedida";
+import InstrumentosScreen from "./components/instrumentos/InstrumentosScreen";
+
+const TEMPO_LIMITE_ENTRADA_MS = 9000;
 import "./App-v2.css";
 import "./responsivo.css";
 import "./marca.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
-import { temAlgumCargo } from "./utils/roles";
+import {
+  podeGerirInstrumentos,
+  soGereInstrumentos,
+  temAlgumCargo,
+} from "./utils/roles";
 const SECTOR_ROLES = ["barramento", "montagem", "cabeamento", "taf"];
 const LIDER_USERNAME = "heveraldo.bispo";
 
 export default function App() {
   const { user, isAuthenticated, login, logout } = useAuth();
+
+  const soInstrumentos = soGereInstrumentos(user);
+
   const {
     fichas,
     isLoading,
@@ -31,8 +42,8 @@ export default function App() {
     getFicha,
     atualizarOperadores,
     recarregarFichas,
-  } = useFichas(user);
-  const { colecoes } = useColecoes();
+  } = useFichas(soInstrumentos ? null : user);
+  const { colecoes } = useColecoes(isAuthenticated && !soInstrumentos);
   const navigate = useNavigate();
 
   const [showWelcome, setShowWelcome] = useState(false);
@@ -50,7 +61,7 @@ export default function App() {
   const carregouUsuarios = useRef(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || soInstrumentos) {
       carregouUsuarios.current = false;
       return;
     }
@@ -89,14 +100,14 @@ export default function App() {
     }
 
     carregarUsuarios();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, soInstrumentos]);
 
   useEffect(() => {
     if (!showWelcome) return;
     const t = setTimeout(() => {
       setShowWelcome(false);
-      navigate("/dashboard");
-    }, DURACAO_TELA_MS);
+      navigate("/dashboard", { replace: true });
+    }, TEMPO_LIMITE_ENTRADA_MS);
     return () => clearTimeout(t);
   }, [showWelcome]);
 
@@ -134,6 +145,29 @@ export default function App() {
 
   const deveAssinarApr =
     temAlgumCargo(user, SECTOR_ROLES) || user?.username === LIDER_USERNAME;
+
+  if (isAuthenticated && !showWelcome && !despedida && soInstrumentos) {
+    return (
+      <>
+        <AvisoAtualizacao logado onSair={handleLogout} />
+        <Routes>
+          <Route
+            path="/instrumentos"
+            element={
+              <InstrumentosScreen
+                user={user}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/instrumentos" replace />} />
+        </Routes>
+      </>
+    );
+  }
+
   if (isLoading && !showWelcome && !despedida) {
     return (
       <div
@@ -161,45 +195,30 @@ export default function App() {
     return <Despedida dados={despedida} onFim={finalizarSaida} />;
   }
 
-  if (showWelcome) {
+  if (!isAuthenticated || showWelcome) {
     return (
-      <div className="welcome-screen">
-        <img
-          src="/brand/gestor-de-fichas-vertical.svg"
-          alt="Gestor de Fichas"
-          className="welcome-logo marca-clara"
-        />
-        <img
-          src="/brand/gestor-de-fichas-vertical-negativo.svg"
-          alt=""
-          aria-hidden="true"
-          className="welcome-logo marca-escura"
-        />
-        <h1 className="welcome-text">Bem-vindo, {welcomeUser}</h1>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <Routes>
-        <Route
-          path="/login"
-          element={
-            <LoginScreen
-              onLogin={async (u, s) => {
-                const success = await login(u, s);
-                if (success) {
-                  setWelcomeUser(formatNome(u));
-                  setShowWelcome(true);
-                }
-                return success;
-              }}
-            />
-          }
-        />
-        <Route path="*" element={<Navigate to="/login" />} />
-      </Routes>
+      <>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <LoginScreen
+                onLogin={async (u, s) => {
+                  const success = await login(u, s);
+                  if (success) {
+                    setWelcomeUser(formatNome(u));
+                    setShowWelcome(true);
+                  }
+                  return success;
+                }}
+                onEntrou={() => setShowWelcome(false)}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+        {!showWelcome && <AvisoAtualizacao logado={false} />}
+      </>
     );
   }
 
@@ -224,6 +243,7 @@ export default function App() {
     colecaoId = null,
     fichaProducao = null,
     tipoFotografico = null,
+    extras = null,
   ) {
     const operacaoCodigo = TIPO_PARA_OPERACAO[tipo] ?? tipo;
 
@@ -239,6 +259,7 @@ export default function App() {
     if (tipoFotografico) {
       dadosIniciais.tipoFotografico = tipoFotografico;
     }
+    if (extras) Object.assign(dadosIniciais, extras);
 
     const id = await criarFicha(
       operacaoCodigo,
@@ -264,10 +285,11 @@ export default function App() {
     <>
       {deveAssinarApr && <ModalAssinaturaObrigatoria />}
       <PermissaoNotificacoes />
+      <AvisoAtualizacao logado onSair={handleLogout} />
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-        <Route path="/login" element={<Navigate to="/dashboard" />} />
+        <Route path="/login" element={<Navigate to="/dashboard" replace />} />
         <Route
           path="/dashboard"
           element={
@@ -349,14 +371,31 @@ export default function App() {
                 onUserUpdated={handleUserUpdated}
               />
             ) : (
-              <Navigate to="/dashboard" />
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+
+        <Route
+          path="/instrumentos"
+          element={
+            podeGerirInstrumentos(user) ? (
+              <InstrumentosScreen
+                user={user}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onLogout={handleLogout}
+                onVoltar={() => navigate("/dashboard")}
+              />
+            ) : (
+              <Navigate to="/dashboard" replace />
             )
           }
         />
 
         <Route path="/publico/painel/:token" element={<PainelPublicoView />} />
 
-        <Route path="*" element={<Navigate to="/dashboard" />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </>
   );

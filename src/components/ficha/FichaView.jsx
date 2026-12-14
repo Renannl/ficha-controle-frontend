@@ -34,6 +34,9 @@ import TimelineFicha from "../sessions/TimelineFicha";
 import GavetasList from "../gavetas/GavetasList";
 import { canLiberarEtapas } from "../../utils/hasPermission";
 import { useGavetas } from "../../hooks/useGavetas";
+import { isApp } from "../../native/nativeApp";
+import { ehUsuarioOculto } from "../../utils/usuarioOculto";
+import RenomearProjetoModal from "../colecao/RenomearProjetoModal";
 import {
   Zap,
   ListChecks,
@@ -76,6 +79,8 @@ export default function FichaView({
   const [rejectInfo, setRejectInfo] = useState(null);
   const [approveInfo, setApproveInfo] = useState(null);
   const [verificacaoEtapa, setVerificacaoEtapa] = useState(null);
+  const podeRenomearFicha = user?.role === "admin" && !isApp;
+  const [editandoTitulo, setEditandoTitulo] = useState(false);
   const { registrarMarcacao } = useChecklistLog(ficha?.dbId);
   const isAdmin = user?.role === "admin";
   const etapasLiberadas = ficha?.etapasLiberadas || [];
@@ -465,6 +470,7 @@ export default function FichaView({
       if (tempoSegundos <= 0) return;
 
       const nome = s.nome || s.usuario;
+      if (ehUsuarioOculto(s.usuario) || ehUsuarioOculto(nome)) return;
       if (nome && String(nome).trim()) nomes.push(String(nome).trim());
     });
 
@@ -476,16 +482,17 @@ export default function FichaView({
     const gavetasAtuais = gavetasArg ?? gavetas;
     if (!f) return [];
     const faltando = [];
+    const falta = (texto, tab, campo = null) =>
+      faltando.push({ texto, tab, campo });
 
     const opStr = String(f.operacao ?? "");
     const taf = opStr === "50";
     const foto = opStr === "80";
     const isCCMFicha = f.tipoPainel === "ccm" || f.dados?.tipoPainel === "ccm";
 
-    // ── CCM: validar gavetas em vez da ficha ──────────────────────────
     if (isCCMFicha) {
       if (!gavetasAtuais || gavetasAtuais.length === 0) {
-        faltando.push("Nenhuma gaveta cadastrada");
+        falta("Nenhuma gaveta cadastrada", "gavetas");
         return faltando;
       }
 
@@ -497,7 +504,6 @@ export default function FichaView({
         const items = dados.items || [];
         const assinaturas = dados.assinaturas || {};
 
-        // Verifica se todos os itens têm resultado
         const itensSemResultado = items.filter((item) => {
           if (String(item.id).includes("-ver-")) return false;
           return !item?.resultado || String(item.resultado).trim() === "";
@@ -509,7 +515,6 @@ export default function FichaView({
           );
         }
 
-        // Verifica assinaturas
         const temQualidade = !!assinaturas.qualidade?.nome?.trim();
         const temSupervisor = !!assinaturas.supervisor_producao?.nome?.trim();
 
@@ -524,21 +529,22 @@ export default function FichaView({
       });
 
       if (gavetasIncompletas.length > 0) {
-        faltando.push(
+        falta(
           `Gavetas incompletas:\n• ${gavetasIncompletas.join("\n• ")}`,
+          "gavetas",
         );
       }
 
       if (gavetasSemAssinaturas.length > 0) {
-        faltando.push(
+        falta(
           `Gavetas sem assinaturas:\n• ${gavetasSemAssinaturas.join("\n• ")}`,
+          "gavetas",
         );
       }
 
       return faltando;
     }
 
-    // ── FICHA NORMAL (painel/TAF/foto) ────────────────────────────────
     if (!foto) {
       const camposBasicos = {
         nomeEquipamento: "Nome do Equipamento",
@@ -555,7 +561,7 @@ export default function FichaView({
 
       Object.entries(camposBasicos).forEach(([campo, label]) => {
         if (!f[campo] || String(f[campo]).trim() === "") {
-          faltando.push(label);
+          falta(label, taf ? "taf" : "info", campo);
         }
       });
     }
@@ -567,8 +573,10 @@ export default function FichaView({
       });
 
       if (itensSemResultado.length > 0) {
-        faltando.push(
+        falta(
           `Checklist incompleto (${itensSemResultado.length} item(ns) sem resultado)`,
+          "checklist",
+          `item-${itensSemResultado[0].id}`,
         );
       }
 
@@ -579,8 +587,9 @@ export default function FichaView({
           if (resultados.length === 0) continue;
           const temPendente = resultados.some((v) => !v || v === "erro");
           if (temPendente) {
-            faltando.push(
+            falta(
               `Verificação de ${etapa === "montagem" ? "Montagem" : etapa === "barramento" ? "Barramento" : "Cabeamento"} pendente ou com erro`,
+              "checklist",
             );
           }
         }
@@ -590,7 +599,7 @@ export default function FichaView({
     if (foto) {
       const fotos = f.fotoData?.fotos || [];
       if (fotos.length === 0) {
-        faltando.push("Nenhuma foto enviada");
+        falta("Nenhuma foto enviada", "fotos");
       }
     }
 
@@ -601,11 +610,15 @@ export default function FichaView({
       const assinatura = f.assinaturas?.[role];
       if (!assinatura?.dataUrl || !assinatura?.nome?.trim()) {
         const labels = {
-          tecnico: "Assinatura do Executante",
+          tecnico: "Assinatura do Técnico",
           supervisor: "Assinatura do Supervisor",
           qualidade: "Assinatura da Qualidade",
         };
-        faltando.push(labels[role] || `Assinatura (${role})`);
+        falta(
+          labels[role] || `Assinatura (${role})`,
+          "signatures",
+          `assinatura-${role}`,
+        );
       }
     });
 
@@ -613,10 +626,69 @@ export default function FichaView({
       (f.statusAprovacao === "revisao" || f.statusAprovacao === "reprovado") &&
       !f.alteracoesFeitas?.trim()
     ) {
-      faltando.push("Campo 'Alterações Feitas' (obrigatório em revisão)");
+      falta(
+        "Campo 'Alterações Feitas' (obrigatório em revisão)",
+        taf ? "taf" : "notes",
+        "alteracoesFeitas",
+      );
     }
 
     return faltando;
+  }
+
+  function irAteCampo(alvo) {
+    setSuccessModal((m) => ({ ...m, isOpen: false }));
+    if (!alvo?.tab) return;
+    setActiveTab(alvo.tab);
+
+    let tentativas = 0;
+    const procurar = () => {
+      const el = alvo.campo
+        ? document.querySelector(`[data-campo="${alvo.campo}"]`)
+        : document.querySelector(".main-content");
+      if (!el) {
+        if (++tentativas < 30) setTimeout(procurar, 50);
+        return;
+      }
+      el.scrollIntoView({
+        behavior: "smooth",
+        block: alvo.campo ? "center" : "start",
+      });
+      if (!alvo.campo) return;
+      el.classList.add("campo-destaque");
+      setTimeout(() => el.classList.remove("campo-destaque"), 3000);
+      if (
+        /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) &&
+        !el.disabled &&
+        !el.readOnly
+      ) {
+        el.focus({ preventScroll: true });
+      }
+    };
+    setTimeout(procurar, 0);
+  }
+
+  async function renomearFicha(novoNome) {
+    const token = localStorage.getItem("token");
+    const res = await fetch(
+      `${import.meta.env.VITE_API_URL || "http://localhost:3001"}/fichas/${ficha.dbId || fichaId}/titulo`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ nomeEquipamento: novoNome }),
+      },
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Erro ao alterar o título");
+
+    atualizarFicha(fichaId, (prev) => ({
+      ...prev,
+      nomeEquipamento: data.nomeEquipamento,
+    }));
+    return data;
   }
 
   function gerarTokenPublico() {
@@ -649,17 +721,24 @@ export default function FichaView({
       };
     }
 
-    const temErroCritico = (fichaEfetiva.items || []).some(
+    const itensComErro = (fichaEfetiva.items || []).filter(
       (i) => String(i.resultado || "").toLowerCase() === "erro",
     );
 
-    if (temErroCritico) {
+    if (itensComErro.length > 0) {
       setSuccessModal({
         isOpen: true,
         title: "Erro crítico pendente",
         message:
           "Não é possível finalizar: existem itens com erro crítico no checklist. Corrija antes de finalizar.",
         type: "danger",
+        itens: [
+          {
+            texto: `${itensComErro.length} item(ns) com erro no checklist`,
+            tab: "checklist",
+            campo: `item-${itensComErro[0].id}`,
+          },
+        ],
       });
       return;
     }
@@ -680,10 +759,9 @@ export default function FichaView({
       setSuccessModal({
         isOpen: true,
         title: "Ficha incompleta",
-        message:
-          "Preencha os seguintes campos antes de finalizar:\n\n• " +
-          faltando.join("\n• "),
+        message: "Preencha os seguintes campos antes de finalizar:",
         type: "danger",
+        itens: faltando,
       });
       return;
     }
@@ -872,6 +950,9 @@ export default function FichaView({
           progress={getProgress()}
           onBack={handleBack}
           onApprove={handleApprove}
+          onRenomear={
+            podeRenomearFicha ? () => setEditandoTitulo(true) : undefined
+          }
         />
 
         <main className="main-content">
@@ -1056,6 +1137,8 @@ export default function FichaView({
         title={successModal.title}
         message={successModal.message}
         type={successModal.type || "success"}
+        itens={successModal.itens}
+        onIr={irAteCampo}
         confirmText="Entendido"
         showCancel={false}
         onConfirm={() => {
@@ -1063,6 +1146,22 @@ export default function FichaView({
           if (successModal.title === "Sucesso!") handleBack();
         }}
       />
+
+      {editandoTitulo && (
+        <RenomearProjetoModal
+          valorAtual={ficha?.nomeEquipamento || ""}
+          titulo="Alterar o título da ficha"
+          descricao="O nome muda nesta ficha e nas outras do mesmo painel (produção, TAF e relatórios fotográficos)."
+          maximo={150}
+          onSalvar={renomearFicha}
+          onFechar={() => setEditandoTitulo(false)}
+          mensagemSucesso={(r) =>
+            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(r.fichas || [])
+              .map((f) => f.codigo)
+              .join(", ")}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
+          }
+        />
+      )}
 
       <ApproveModal
         isOpen={!!approveInfo}

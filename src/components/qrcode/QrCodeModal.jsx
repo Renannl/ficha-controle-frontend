@@ -32,7 +32,6 @@ export default function QrCodeModal({
           </button>
         </div>
 
-        {/* Abas */}
         <div className="qr-tabs">
           <button
             type="button"

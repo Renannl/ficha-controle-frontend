@@ -1,8 +1,3 @@
-// ============================================================
-// hooks/useDashboardMetrics.js — ARQUIVO COMPLETO
-// ⚠️ Admins (role === "admin") NÃO entram nas métricas de
-// colaboradores/produção, pois não trabalham nas fichas.
-// ============================================================
 import { useMemo } from "react";
 import {
   campo,
@@ -15,15 +10,14 @@ import {
   chaveMes,
 } from "../utils/metricsHelpers";
 
-const PRAZO_CRITICO_DIAS = 5; // vence em até 5 dias
-const ESTAGNADA_DIAS = 3; // sem atualização há 3+ dias
+const PRAZO_CRITICO_DIAS = 5;
+const ESTAGNADA_DIAS = 3;
 
 export function useDashboardMetrics(fichas, usuarios = []) {
   return useMemo(() => {
     const lista = Array.isArray(fichas) ? fichas : [];
     const users = Array.isArray(usuarios) ? usuarios : [];
 
-    // Set de usernames/ids que são admin → excluídos das métricas de colaboradores
     const adminIds = new Set();
     for (const u of users) {
       if (u?.role === "admin") {
@@ -84,7 +78,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       else if (estado === "reprovada") contadores.reprovadas++;
       else contadores.novas++;
 
-      // ── Aprovação ───────────────────────────────────────────
       const aprov = String(campo(ficha, "statusAprovacao") || "").toLowerCase();
       if (aprov === "aprovado") {
         contadores.aprovadas++;
@@ -109,7 +102,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         contagemAprovacao.qtdRevisao++;
       }
 
-      // ── Sessões / tempo ─────────────────────────────────────
       const sessaoAtiva = campo(ficha, "sessao_ativa");
       if (sessaoAtiva) contadores.sessoesAtivas++;
 
@@ -127,7 +119,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       const tempoFicha = tempoAcumulado + tempoExtra;
       contadores.totalSegundos += tempoFicha;
 
-      // ── Prazos ──────────────────────────────────────────────
       const dataTermino = dataISO(campo(ficha, "dataTermino"));
       const concluida = isConcluida(ficha);
 
@@ -151,7 +142,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         }
       }
 
-      // ── Estagnação / dias em andamento ──────────────────────
       if (estado === "andamento") {
         if (!sessaoAtiva) contadores.fichasParadas++;
 
@@ -167,7 +157,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         }
       }
 
-      // ── Checklist ───────────────────────────────────────────
       const itensFicha = itemsDe(ficha);
       const encerrada = estado === "concluida" || estado === "reprovada";
 
@@ -185,7 +174,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         }
       }
 
-      // ── Produção mensal (mês de conclusão) ──────────────────
       const finalizadaEm = dataISO(
         campo(ficha, "finalizadaAt") || campo(ficha, "aprovadoEm"),
       );
@@ -194,12 +182,9 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         producaoMap.set(m, (producaoMap.get(m) || 0) + 1);
       }
 
-      // ── Clientes ────────────────────────────────────────────
       const cliente = String(campo(ficha, "cliente") || "Sem cliente").trim();
       clienteMap.set(cliente, (clienteMap.get(cliente) || 0) + 1);
 
-      // ── Colaboradores (operadores + criador) ────────────────
-      // Admins são ignorados — não trabalham nas fichas.
       const operadores = Array.isArray(campo(ficha, "operadores"))
         ? campo(ficha, "operadores")
         : [];
@@ -209,9 +194,9 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         const username = op?.username || op?.usuario;
         if (!username) continue;
         const role = op?.role || op?.cargo || "";
-        if (role === "admin") continue; // 🆕 ignora admin
+        if (role === "admin") continue;
         const chave = String(username).toLowerCase();
-        if (adminIds.has(chave)) continue; // 🆕 ignora admin pela lista de usuários
+        if (adminIds.has(chave)) continue;
         envolvidos.set(username, {
           username,
           nome: op?.nome || username,
@@ -238,7 +223,7 @@ export function useDashboardMetrics(fichas, usuarios = []) {
           role: info.role,
           fichas: 0,
           itens: 0,
-          horas: 0, // segundos de envolvimento (soma por ficha)
+          horas: 0,
         };
         atual.fichas += 1;
         atual.itens += itensFicha.length;
@@ -247,7 +232,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       }
     }
 
-    // ── Checklist ─────────────────────────────────────────────
     const verificados = itens.itemsOk + itens.itemsNa + itens.itemsErro;
     const pctGeral =
       itens.totalItems > 0
@@ -256,7 +240,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
     const taxaErro =
       verificados > 0 ? Math.round((itens.itemsErro / verificados) * 100) : 0;
 
-    // ── Aprovação ─────────────────────────────────────────────
     const decididas =
       contagemAprovacao.qtdAprovadas + contagemAprovacao.qtdReprovadas;
     const taxaAprovacao =
@@ -264,7 +247,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
         ? Math.round((contagemAprovacao.qtdAprovadas / decididas) * 100)
         : 0;
 
-    // ── Tempo ─────────────────────────────────────────────────
     const mediaTempoPorFicha =
       contadores.total > 0 ? contadores.totalSegundos / contadores.total : 0;
     const mediaDiasAndamento =
@@ -276,7 +258,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
           ) / 10
         : 0;
 
-    // ── Séries e rankings ─────────────────────────────────────
     const producaoMensal = [...producaoMap.entries()]
       .map(([mes, qtd]) => ({ mes, qtd }))
       .sort((a, b) => a.mes.localeCompare(b.mes));
@@ -290,7 +271,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       .sort((a, b) => b.qtd - a.qtd);
 
     return {
-      // volumes
       total: contadores.total,
       emAndamento: contadores.emAndamento,
       concluidas: contadores.concluidas,
@@ -298,13 +278,11 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       reprovadas: contadores.reprovadas,
       aprovadas: contadores.aprovadas,
 
-      // prazos
       atrasadas: contadores.atrasadas,
       prazoCritico: contadores.prazoCritico,
       fichasAtrasadas,
       fichasPrazoCritico,
 
-      // checklist
       totalItems: itens.totalItems,
       itemsOk: itens.itemsOk,
       itemsNa: itens.itemsNa,
@@ -314,12 +292,10 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       pctGeral,
       taxaErro,
 
-      // aprovação
       ...contagemAprovacao,
       taxaAprovacao,
       aguardandoAprovacao,
 
-      // tempo / atividade
       sessoesAtivas: contadores.sessoesAtivas,
       totalSegundos: Math.round(contadores.totalSegundos),
       mediaTempoPorFicha: Math.round(mediaTempoPorFicha),
@@ -327,7 +303,6 @@ export function useDashboardMetrics(fichas, usuarios = []) {
       fichasParadas: contadores.fichasParadas,
       fichasEstagnadas: contadores.fichasEstagnadas,
 
-      // rankings / série
       colaboradores,
       clientesRanking,
       producaoMensal,

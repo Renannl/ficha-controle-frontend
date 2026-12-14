@@ -13,7 +13,7 @@ export default function InfoDocumentSection({ ficha, handle }) {
         </div>
       </div>
 
-      <div className={`form-grid form-grid-3`}>
+      <div className="form-grid form-grid-3">
         <div className="field">
           <label>Código</label>
           <input
@@ -28,6 +28,7 @@ export default function InfoDocumentSection({ ficha, handle }) {
           <label>Nº do Ind.</label>
           <input
             readOnly
+            data-campo="numeroInd"
             value={ficha.numeroInd}
             onChange={handle("numeroInd")}
             placeholder="10110-01"

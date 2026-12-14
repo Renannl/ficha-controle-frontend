@@ -1,6 +1,7 @@
+import { Pencil } from "lucide-react";
 import { OPERACOES } from "../../data/fichaTemplate";
 
-export default function HeaderInfo({ ficha }) {
+export default function HeaderInfo({ ficha, onRenomear }) {
   const opLabel = OPERACOES[ficha.operacao]?.label || ficha.operacao;
 
   return (
@@ -11,6 +12,17 @@ export default function HeaderInfo({ ficha }) {
       <div className="header-info">
         <div className="header-title">
           {ficha.nomeEquipamento || "Nova Ficha"}
+          {onRenomear && (
+            <button
+              type="button"
+              className="colecao-titulo-editar header-titulo-editar"
+              onClick={onRenomear}
+              title="Alterar o título da ficha"
+              aria-label="Alterar o título da ficha"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
         </div>
 
         <div className="header-sub">

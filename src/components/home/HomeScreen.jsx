@@ -7,6 +7,11 @@ import { useViewModeDrag } from "../../hooks/useViewModeDrag";
 import { useOperators } from "../../hooks/useOperators";
 import { canManageOperators } from "../../utils/operators";
 import { canGeneratePdf } from "../../utils/hasPermission";
+import {
+  colecaoCombinaComBusca,
+  etiquetaInd,
+  tituloColecao,
+} from "../../utils/colecaoTitulo";
 import NewFichaMenu from "./NewFichaMenu";
 import HomeViewToggle from "./HomeViewToggle";
 import HomeHeader from "./HomeHeader";
@@ -19,7 +24,9 @@ import {
   generateFichaPdf,
   generateBookPdf,
 } from "../../services/exportPdfEngine";
-import { FileInputIcon, Paperclip, X, FileText } from "lucide-react";
+import { FileInputIcon, Paperclip, X, FileText, Pencil } from "lucide-react";
+import { isApp } from "../../native/nativeApp";
+import RenomearProjetoModal from "../colecao/RenomearProjetoModal";
 import { useColecoes } from "../../hooks/useColecoes";
 import ColecaoArquivosTab from "../colecao/ColecaoArquivosTab";
 import ColecaoPastasTab from "../colecao/ColecaoPastasTab";
@@ -77,8 +84,16 @@ export default function HomeScreen({
   const navigate = useNavigate();
   const { colecaoId } = useParams();
 
-  const { colecoes, criarColecao, deletarColecao, recarregarColecoes } =
-    useColecoes();
+  const {
+    colecoes,
+    criarColecao,
+    deletarColecao,
+    recarregarColecoes,
+    renomearColecao,
+  } = useColecoes();
+
+  const podeRenomearProjeto = user?.role === "admin" && !isApp;
+  const [editandoTitulo, setEditandoTitulo] = useState(false);
 
   const podeGerenciar = canManageOperators(user);
 
@@ -150,13 +165,10 @@ export default function HomeScreen({
 
   const filteredColecoes = useMemo(() => {
     if (!searchTerm) return colecoes;
-    const term = searchTerm.toLowerCase();
-    return colecoes.filter(
-      (c) =>
-        c.cliente?.toLowerCase().includes(term) ||
-        c.descricao?.toLowerCase().includes(term),
+    return colecoes.filter((c) =>
+      colecaoCombinaComBusca(c, fichas, searchTerm),
     );
-  }, [colecoes, searchTerm]);
+  }, [colecoes, fichas, searchTerm]);
 
   const handleAbrirColecao = (colecao) => {
     navigate(`/colecao/${colecao.id}`);
@@ -178,9 +190,10 @@ export default function HomeScreen({
     tipo,
     fichaProducao = null,
     tipoFotografico = null,
+    extras = null,
   ) => {
     if (!selectedColecao?.id) return;
-    onNova(tipo, selectedColecao.id, fichaProducao, tipoFotografico);
+    onNova(tipo, selectedColecao.id, fichaProducao, tipoFotografico, extras);
     setShowNewMenu(false);
   };
 
@@ -317,8 +330,19 @@ export default function HomeScreen({
           </button>
           <span className="colecao-breadcrumb-separator">/</span>
           <span className="colecao-breadcrumb-name">
-            {selectedColecao.nome}
+            {tituloColecao(selectedColecao, fichasDaColecao)}
           </span>
+          {podeRenomearProjeto && (
+            <button
+              type="button"
+              className="colecao-titulo-editar"
+              onClick={() => setEditandoTitulo(true)}
+              title="Alterar o título do projeto"
+              aria-label="Alterar o título do projeto"
+            >
+              <Pencil size={15} />
+            </button>
+          )}
 
           <div className="colecao-tabs">
             <button
@@ -358,6 +382,7 @@ export default function HomeScreen({
           showNewMenu={showNewMenu}
           mode={mode}
           colecoes={filteredColecoes}
+          todasColecoes={colecoes}
           onApprove={handleApprove}
           filteredFichas={filteredFichas}
           fichaPodeSerSelecionada={fichaPodeSerSelecionada}
@@ -503,6 +528,14 @@ export default function HomeScreen({
       </div>
 
       <HomeFab onClick={() => setShowNewMenu(true)} />
+      {editandoTitulo && selectedColecao && (
+        <RenomearProjetoModal
+          colecao={selectedColecao}
+          etiquetaInd={etiquetaInd(selectedColecao, fichasDaColecao)}
+          onSalvar={(nome) => renomearColecao(selectedColecao.id, nome)}
+          onFechar={() => setEditandoTitulo(false)}
+        />
+      )}
       <NewFichaMenu
         show={showNewMenu}
         onClose={() => setShowNewMenu(false)}
@@ -558,7 +591,7 @@ export default function HomeScreen({
             </button>
           </div>
 
-          <div style={{ padding: 20 }}>
+          <div className="rnc-overlay-corpo" style={{ padding: 20 }}>
             <RncScreen />
           </div>
         </div>

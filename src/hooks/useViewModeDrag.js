@@ -29,8 +29,9 @@ export function useViewModeDrag(setViewMode) {
     if (!isDragging) return;
 
     if (dragOffset !== null) {
-      if (dragOffset < 0.33) setViewMode("list");
-      else if (dragOffset < 0.66) setViewMode("gallery");
+      if (dragOffset < 0.25) setViewMode("list");
+      else if (dragOffset < 0.5) setViewMode("prazos");
+      else if (dragOffset < 0.75) setViewMode("gallery");
       else setViewMode("dashboard");
     }
 

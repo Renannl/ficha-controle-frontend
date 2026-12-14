@@ -109,7 +109,7 @@ export default function ColecaoPastasTab({ colecaoId }) {
     return { pastas: pastasFilhas, arquivosNaPasta: arquivosAqui };
   }, [arquivos, caminhoAtual]);
 
-  async function obterBlob(arquivo) {
+async function obterBlob(arquivo) {
     const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/sharepoint/arquivo/${arquivo.id}`, {
       headers: { Authorization: `Bearer ${token}` },

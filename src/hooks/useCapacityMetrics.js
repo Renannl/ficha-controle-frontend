@@ -24,7 +24,6 @@ function parseHoras(val) {
 }
 
 function cargoDaFicha(ficha) {
-  // 1) operadores alocados
   const operadores = campo(ficha, "operadores");
   if (Array.isArray(operadores) && operadores.length > 0) {
     const cargo =
@@ -32,14 +31,12 @@ function cargoDaFicha(ficha) {
     if (cargo) return cargo;
   }
 
-  // 2) etapa atual do histórico
   const historico = campo(ficha, "historicoEtapas");
   if (Array.isArray(historico) && historico.length > 0) {
     const ultima = historico[historico.length - 1];
     if (ultima?.etapa) return ultima.etapa;
   }
 
-  // 3) pela operação
   if (String(ficha?.operacao || "") === "50") return "taf";
   return "montagem";
 }
@@ -52,7 +49,6 @@ function horasRestantes(ficha) {
     return Math.max(0, previsto - investido);
   }
 
-  // Sem previsão: estimativa padrão por tipo de ficha
   return String(ficha?.operacao || "") === "50" ? 8 : 40;
 }
 
@@ -62,11 +58,10 @@ export function useCapacityMetrics(fichas, usuarios) {
     const users = Array.isArray(usuarios) ? usuarios : [];
     const ativas = lista.filter((f) => emAndamento(f));
 
-    // Funcionários ativos por cargo — exclui admins (não trabalham nas fichas)
     const funcionariosPorCargo = new Map();
     for (const u of users) {
       if (u?.active === false) continue;
-      if (u?.role === "admin") continue; // 🆕 admin não conta como mão de obra
+      if (u?.role === "admin") continue;
       const cargo = u?.role || "montagem";
       funcionariosPorCargo.set(
         cargo,
@@ -74,7 +69,6 @@ export function useCapacityMetrics(fichas, usuarios) {
       );
     }
 
-    // Demanda por cargo + ETA por ficha
     const demandaPorCargo = new Map();
     const etaFichas = [];
     let fichasSemAlocacao = 0;
@@ -94,12 +88,11 @@ export function useCapacityMetrics(fichas, usuarios) {
         ficha,
         cargo,
         horasRestantes: horas,
-        etaDias: null, // calculado após a taxa do cargo
+        etaDias: null,
         semAlocacao: !temOperador,
       });
     }
 
-    // Métricas por cargo
     const cargos = [
       ...new Set([...demandaPorCargo.keys(), ...funcionariosPorCargo.keys()]),
     ];
@@ -131,13 +124,11 @@ export function useCapacityMetrics(fichas, usuarios) {
       .filter((m) => m.nFuncionarios > 0 || m.horasDemanda > 0)
       .sort((a, b) => a.folgaHoras - b.folgaHoras);
 
-    // Maior gargalo = pior folga (mais negativa)
     const gargalos = metricasCargo.filter((m) => m.gargalo);
     const maiorGargalo = gargalos.length
       ? gargalos.reduce((a, b) => (a.folgaHoras < b.folgaHoras ? a : b))
       : null;
 
-    // ETA por ficha usando a taxa do cargo
     const taxaPorCargo = new Map(metricasCargo.map((m) => [m.cargo, m]));
     for (const e of etaFichas) {
       const m = taxaPorCargo.get(e.cargo);

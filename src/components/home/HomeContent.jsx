@@ -1,5 +1,6 @@
 import Dashboard from "../dashboard/Dashboard";
 import PhotoBank from "../photobank/PhotoBank";
+import PrazosView from "../prazos/PrazosView";
 import HomeEmptyState from "./HomeEmptyState";
 import HomeList from "./HomeList";
 
@@ -13,6 +14,7 @@ export default function HomeContent({
   filteredFichas,
   mode = "colecoes",
   colecoes = [],
+  todasColecoes = [],
   showSearch,
   setShowSearch,
   searchTerm,
@@ -52,6 +54,12 @@ export default function HomeContent({
 
   if (viewMode === "gallery") {
     return <PhotoBank fichas={fichas} colecoes={colecoes} />;
+  }
+
+  if (viewMode === "prazos") {
+    return (
+      <PrazosView fichas={fichas} colecoes={todasColecoes} onOpen={onOpen} />
+    );
   }
 
   if (mode === "colecoes") {

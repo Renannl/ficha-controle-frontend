@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { entregarArquivo } from "../../native/arquivos";
+import { tituloColecao } from "../../utils/colecaoTitulo";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 function formatarTamanho(bytes) {
@@ -118,7 +119,7 @@ export default function PainelPublicoView() {
       <header className="publico-header">
         <FolderOpen size={30} />
         <div>
-          <h1>{colecao?.cliente || "Documentação"}</h1>
+          <h1>{tituloColecao(colecao, [], "Documentação")}</h1>
           <p>{colecao?.descricao || "Arquivos do painel"}</p>
         </div>
       </header>

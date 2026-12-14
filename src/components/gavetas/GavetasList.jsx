@@ -10,7 +10,6 @@ import {
   StickyNote,
 } from "lucide-react";
 
-// Mesma lógica do GavetaDetalhe: itens "-ver-" ficam em dados.verificacoes[etapa][idx]
 function etapaDeItemId(id) {
   const s = String(id || "");
   if (s.startsWith("mm-")) return "montagem";
@@ -25,14 +24,12 @@ function progressoGaveta(gaveta) {
   if (!Array.isArray(items) || items.length === 0) return 0;
 
   const done = items.filter((i) => {
-    // Item de verificação → resultado fica em dados.verificacoes
     if (String(i?.id || "").includes("-ver-")) {
       const etapa = etapaDeItemId(i.id);
       const idx = parseInt(String(i.id).split("-").pop(), 10);
       const v = verificacoes?.[etapa]?.[idx];
       return v === "ok" || v === "na";
     }
-    // Item normal → resultado fica no próprio item
     return i?.resultado === "ok" || i?.resultado === "na";
   }).length;
 
@@ -62,7 +59,6 @@ function statusInfo(status) {
   }
 }
 
-// A assinatura da gaveta agora é { nome, cargo, dataHora }
 function temAssinatura(gaveta) {
   const ass = gaveta?.dados?.assinaturas || {};
   return Object.values(ass).some((a) => a?.nome || a?.dataUrl);
@@ -72,7 +68,6 @@ export default function GavetasList({ ficha, fichaId, user }) {
   const { gavetas, loading, erro, recarregar } = useGavetas(fichaId);
   const [gavetaAberta, setGavetaAberta] = useState(null);
 
-  // Ao voltar, recarrega a lista para refletir o autosave feito no detalhe
   function voltar() {
     setGavetaAberta(null);
     recarregar();

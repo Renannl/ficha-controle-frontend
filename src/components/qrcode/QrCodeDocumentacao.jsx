@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { entregarDataUrl } from "../../native/arquivos";
 
-
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 export function montarUrlPublica(token) {

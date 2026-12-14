@@ -1,16 +1,8 @@
-// ============================================================
-// src/hooks/useGavetas.js
-// Hook para as rotas do backend:
-//   GET  /fichas/:fichaId/gavetas
-//   PUT  /fichas/:fichaId/gavetas/:gavetaId
-// ============================================================
 
 import { useCallback, useEffect, useState } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-// O driver do pg já devolve jsonb como objeto. Este helper cobre o
-// caso de "dados" vir como string (json/text) para não quebrar a UI.
 function parseDados(gaveta) {
   if (!gaveta) return gaveta;
   if (typeof gaveta.dados === "string") {
@@ -61,8 +53,6 @@ export function useGavetas(fichaId) {
   return { gavetas, loading, erro, recarregar: carregar };
 }
 
-// Salva uma gaveta e devolve o registro atualizado (dados já parseados).
-// O backend espera: { nomeEquipamento, status, dados }
 export async function salvarGaveta(fichaId, gavetaId, payload) {
   const token = localStorage.getItem("token");
   const res = await fetch(

@@ -1,4 +1,3 @@
-// src/utils/getFichasPhotos.js
 
 function resolverFoto(foto) {
   if (!foto) return "";

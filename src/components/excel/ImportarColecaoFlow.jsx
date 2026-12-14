@@ -48,7 +48,7 @@ function linhaVazia() {
     tipoPainel: "",
     revisao: "01",
     sufixo: "",
-    totalGavetas: "", // 🆕 quantidade de gavetas do CCM
+    totalGavetas: "",
   };
 }
 
@@ -70,9 +70,6 @@ function parseNomePasta(nome) {
   return { ind, cliente, observacao };
 }
 
-// 🆕 Detecta painel CCM (bate com normalizarTipoCCM do backend).
-// Se no futuro o painelTemplates ganhar CCM Tipo V/C/N, adicione
-// "ccm_v", "ccm_c" e "ccm_n" aqui E no normalizarTipoCCM do server.js.
 function isTipoCcm(tipoPainel) {
   return (
     String(tipoPainel || "")
@@ -115,7 +112,6 @@ export default function ImportarColecaoFlow({ show, onClose, onImportado }) {
   }, [show]);
   const mostrarSufixo = usarPastaExistente && !!pastaSelecionada;
 
-  // 🆕 Exibe a coluna "Gavetas" sempre que existir ao menos uma linha CCM
   const mostrarColunaGavetas = linhas.some((l) => isTipoCcm(l.tipoPainel));
 
   if (!show) return null;
@@ -229,7 +225,6 @@ export default function ImportarColecaoFlow({ show, onClose, onImportado }) {
         return;
       }
 
-      // 🆕 Painel CCM exige a quantidade de gavetas
       if (isTipoCcm(l.tipoPainel)) {
         const total = Number(l.totalGavetas);
         if (!Number.isInteger(total) || total < 1) {
@@ -299,7 +294,7 @@ export default function ImportarColecaoFlow({ show, onClose, onImportado }) {
               tempoPrevisto: l.tempoPrevisto,
               recurso: l.recurso,
               tipoPainel: l.tipoPainel,
-              totalGavetas: isTipoCcm(l.tipoPainel) ? l.totalGavetas : "", // 🆕
+              totalGavetas: isTipoCcm(l.tipoPainel) ? l.totalGavetas : "",
               revisao: l.revisao || "01",
               sufixoFicha:
                 mostrarSufixo && l.sufixo ? Number(l.sufixo) : undefined,

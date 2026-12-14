@@ -85,8 +85,8 @@ export default function ModalAssinaturaObrigatoria() {
         const perfilData = await perfilRes.json();
         roleAtual = perfilData.user?.role || roleAtual;
       }
-    } catch {}
-
+    } catch {
+    }
     setRole(roleAtual);
 
     const setores = ehLider

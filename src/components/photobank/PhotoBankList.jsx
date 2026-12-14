@@ -41,7 +41,6 @@ function FichaPhotoCard({ ficha, capa, onOpenAlbum, onOpenGaveta }) {
     [gavetas],
   );
 
-  // Capa: prioriza a foto geral; senão usa a 1ª foto da 1ª gaveta
   const capaFinal = useMemo(
     () => capa || primeiraFotoGaveta(gavetasComFotos),
     [capa, gavetasComFotos],

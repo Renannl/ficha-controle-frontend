@@ -7,6 +7,8 @@ import "./index.css";
 import App from "./App.jsx";
 import ErroNaTela from "./components/ErroNaTela";
 import { isApp, iniciarApp } from "./native/nativeApp";
+import AtualizacaoApp from "./native/AtualizacaoApp";
+import { definirAmbiente } from "./native/ambiente";
 
 if (isApp) {
   iniciarApp();
@@ -24,12 +26,19 @@ if (isApp) {
   });
 }
 
-createRoot(document.getElementById("root")).render(
-  <StrictMode>
-    <BrowserRouter>
-      <ErroNaTela>
-        <App />
-      </ErroNaTela>
-    </BrowserRouter>
-  </StrictMode>,
-);
+const ambientePronto = isApp
+  ? Promise.race([definirAmbiente(), new Promise((resolve) => setTimeout(resolve, 600))])
+  : Promise.resolve();
+
+ambientePronto.then(() => {
+  createRoot(document.getElementById("root")).render(
+    <StrictMode>
+      <BrowserRouter>
+        <ErroNaTela>
+          <App />
+          <AtualizacaoApp />
+        </ErroNaTela>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+});

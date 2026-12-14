@@ -1,9 +1,10 @@
-import { LayoutList, Images, BarChart3 } from "lucide-react";
+import { LayoutList, Images, BarChart3, CalendarClock } from "lucide-react";
 
 const sliderPosition = {
   list: "var(--toggle-pad)",
-  gallery: "calc(33.33% + var(--toggle-pad))",
-  dashboard: "calc(66.66% + var(--toggle-pad))",
+  prazos: "calc(25% + var(--toggle-pad))",
+  gallery: "calc(50% + var(--toggle-pad))",
+  dashboard: "calc(75% + var(--toggle-pad))",
 };
 
 export default function HomeViewToggle({
@@ -38,6 +39,14 @@ export default function HomeViewToggle({
       >
         <LayoutList size={16} />
         Relatórios
+      </button>
+
+      <button
+        onClick={() => setViewMode("prazos")}
+        className={`view-toggle-btn ${viewMode === "prazos" ? "active" : ""}`}
+      >
+        <CalendarClock size={16} />
+        Prazos
       </button>
 
       <button

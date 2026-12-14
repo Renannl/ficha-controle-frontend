@@ -31,7 +31,7 @@ export default function useLoginForm(onLogin) {
       } else {
         setSenha("");
         if (isApp) registrarPerfilDoLogin().catch(() => {});
-        navigate("/dashboard");
+        navigate("/dashboard", { replace: true });
       }
     } catch (err) {
       console.error(err);

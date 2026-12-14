@@ -22,6 +22,13 @@
     "Keyboard": {
       "resize": "body",
       "resizeOnFullScreen": true
+    },
+    "LiveUpdate": {
+      "autoUpdateStrategy": "none",
+      "readyTimeout": 15000,
+      "autoBlockRolledBackBundles": true,
+      "autoDeleteBundles": true,
+      "publicKey": "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjQmd3XPXtRxEsbI283laDi3Zt+4ORE5sH3ry5dN1Q/zV/yeTgw/cgdI4bT6oiaJr3s9uY4j7ILMcEv0LfAfnpJ4Az9ZhWHOjsIjAEDUpyewgunU+crD0CMUmuKSxVSEgAJdpZI1i6ZYjivmIOqdJRiQeZmSPe6LkQ4tMu9rDSUk2R9iBzZ/Xo9cnIiHFVH51wNfF754LDyMWSKkOar3Pezmuk5sZayofqC8rIY09NecFj/oMBqe+ZWkJHYCdBLMOnE6jLOjQ7HKrzxehyl7HPULZxS3jNNPToz79Pt6RHXvA6g+5DNzfTleDzE1wG7Zf8BjciaMk8bRbrqLKvCUORIGoDxfgpSRa41vvnlc9UldD0uFMfS8F2jcV4I2wvBFyAehxGhNJPjz8PoQgHo5HbDD/sXZF6UrWhrkMQ2ELUVG6R9Ov66dnDOebE6I7TO+82Qhqpg2oQpivBqYTF9godngOQ82VVfGGG2mfCQgXzLwa86s9Ul42UcP/5ffVjaoDAgMBAAE="
     }
   }
 }

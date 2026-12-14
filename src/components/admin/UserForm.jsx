@@ -59,7 +59,6 @@ export default function UserForm({
             />
           </div>
 
-          {/* ── CARGO(S) MÚLTIPLOS ─────────────────────────────── */}
           <div className="form-row">
             <label className="field-label">
               Cargo(s) / Função(ões)

@@ -26,16 +26,13 @@ export default function BotaoSessaoGaveta({
   const [showPauseModal, setShowPauseModal] = useState(false);
   const [motivoPausa, setMotivoPausa] = useState("");
 
-  // A sessão ativa é a que NÃO tem fim e pertence a este usuário
   const sessaoAtiva =
     sessoes?.find((s) => !s.fim && s.usuario === user?.username) || null;
 
-  // Etapa que o usuário pode trabalhar (segundo o cargo)
   const etapaPermitida = useMemo(() => {
     if (isAdmin) return etapa;
     if (podeTrabalharNaEtapa(user, etapa)) return etapa;
 
-    // Se a etapa passada não for do cargo, tenta achar uma liberada que seja
     for (const etapaLiberada of etapasLiberadas) {
       if (podeTrabalharNaEtapa(user, etapaLiberada)) {
         return etapaLiberada;
@@ -55,7 +52,6 @@ export default function BotaoSessaoGaveta({
     return etapasDisponiveis[0] || etapaPermitida;
   });
 
-  // Cronômetro ao vivo enquanto a sessão estiver rodando
   useEffect(() => {
     if (!sessaoAtiva) {
       setTempoAtual(0);
@@ -68,7 +64,6 @@ export default function BotaoSessaoGaveta({
     return () => clearInterval(interval);
   }, [sessaoAtiva]);
 
-  // Mantém a etapa selecionada válida
   useEffect(() => {
     if (etapasDisponiveis.includes(selectedEtapa)) return;
     setSelectedEtapa(etapasDisponiveis[0] || etapaPermitida);

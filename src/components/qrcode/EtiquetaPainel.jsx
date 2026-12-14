@@ -78,8 +78,9 @@ export default function EtiquetaPainel({
 <meta charset="UTF-8" />
 <title>Etiqueta ${esc(numeroInd)}</title>
 <style>
+  /* Tudo em mm e dentro de UMA folha A4 (210 x 297). A versão anterior tinha
+     a etiqueta com 310 x 397 mm e imagens de 500 px, e saía em duas folhas. */
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; }
   body {
     background: #fff;
     font-family: 'Segoe UI', Arial, sans-serif;
@@ -88,83 +89,91 @@ export default function EtiquetaPainel({
     text-align: center;
   }
   .etiqueta {
-    width: 310mm;
-    min-height: 397mm;
+    width: 210mm;
+    min-height: 296mm;
+    margin: 0 auto;
     background: #ffffff;
     color: #0f172a;
     display: flex;
     flex-direction: column;
-    padding: 1mm 1mm;
+    padding: 8mm 10mm;
     text-align: center;
+    overflow: hidden;
   }
   .cabecalho {
     display: flex;
     justify-content: center;
     align-items: center;
-    border-bottom: 5px solid #0f172a;
-    padding-bottom: 1px;
-    margin-bottom: 20px;
+    border-bottom: 1.2mm solid #0f172a;
+    padding-bottom: 3mm;
+    margin-bottom: 6mm;
   }
   .cabecalho img {
-    height: 500px;
+    height: 52mm;
     max-width: 100%;
     object-fit: contain;
   }
   .rotulo {
-    font-size: 22px;
+    font-size: 5.5mm;
     text-transform: uppercase;
-    letter-spacing: 2px;
+    letter-spacing: 0.5mm;
     color: #64748b;
     font-weight: 700;
   }
   .valor-cliente {
-    font-size: 80px;
+    font-size: 17mm;
     font-weight: 800;
-    line-height: 1.15;
-    margin-bottom: 24px;
+    line-height: 1.12;
+    margin-bottom: 6mm;
+    overflow-wrap: anywhere;
   }
   .valor-ind {
-    font-size: 55px;
+    font-size: 14mm;
     font-weight: 900;
     color: #1e40af;
     line-height: 1;
-    margin-bottom: 24px;
+    margin-bottom: 6mm;
   }
   .valor-painel {
-    font-size: 80px;
+    font-size: 17mm;
     font-weight: 700;
-    margin-bottom: 28px;
+    line-height: 1.12;
+    margin-bottom: 6mm;
+    overflow-wrap: anywhere;
   }
   .fragil {
     margin-top: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
-    border-top: 4px dashed #cbd5e1;
-    padding-top: 26px;
+    gap: 3mm;
+    border-top: 1mm dashed #cbd5e1;
+    padding-top: 6mm;
   }
   .fragil img {
-    height: 485px;
+    height: 40mm;
     object-fit: contain;
   }
   .fragil-texto {
     text-align: center;
   }
   .fragil-nome {
-    font-size: 80px;
+    font-size: 14mm;
     font-weight: 900;
     color: #dc2626;
+    line-height: 1.1;
   }
   .fragil-sub {
-    font-size: 50px;
+    font-size: 7mm;
     color: #64748b;
     font-weight: 700;
   }
+  #regua { position: absolute; visibility: hidden; height: 296mm; width: 1px; top: 0; left: 0; }
   @page { size: A4; margin: 0; }
 </style>
 </head>
 <body>
+  <div id="regua"></div>
   <div class="etiqueta">
     <div class="cabecalho">
       <img src="${logoDataUrl}" alt="Logo Induspower" />
@@ -189,7 +198,17 @@ export default function EtiquetaPainel({
   </div>
 
   <script>
+    // Nome de painel muito comprido ainda poderia passar da folha: nesse caso
+    // a etiqueta inteira encolhe na proporção exata para caber em uma página.
+    function caberNaFolha() {
+      var et = document.querySelector('.etiqueta');
+      var limite = document.getElementById('regua').getBoundingClientRect().height;
+      et.style.zoom = 1;
+      var altura = et.scrollHeight;
+      if (altura > limite + 1) et.style.zoom = (limite / altura).toFixed(4);
+    }
     window.addEventListener('load', function () {
+      caberNaFolha();
       setTimeout(function () { window.print(); }, 350);
     });
   </script>
@@ -249,12 +268,12 @@ export default function EtiquetaPainel({
               <img
                 src={logoDataUrl}
                 alt="Logo Induspower"
-                style={{ height: 460, maxWidth: "100%", objectFit: "contain" }}
+                style={{ height: 196, maxWidth: "100%", objectFit: "contain" }}
               />
             ) : (
               <div
                 style={{
-                  height: 460,
+                  height: 196,
                   width: "90%",
                   borderRadius: 12,
                   background: "#f1f5f9",
@@ -293,7 +312,6 @@ export default function EtiquetaPainel({
             {cliente || "—"}
           </div>
 
-          {/* IND */}
           <div
             style={{
               fontSize: 17,
@@ -332,7 +350,6 @@ export default function EtiquetaPainel({
             {nomePainel || "—"}
           </div>
 
-          {/* Frágil */}
           <div
             style={{
               marginTop: "auto",
@@ -348,12 +365,12 @@ export default function EtiquetaPainel({
               <img
                 src={logoFragilDataUrl}
                 alt="Frágil"
-                style={{ height: 160, objectFit: "contain" }}
+                style={{ height: 150, objectFit: "contain" }}
               />
             ) : (
               <div
                 style={{
-                  height: 160,
+                  height: 150,
                   width: 200,
                   borderRadius: 12,
                   background: "#fef2f2",

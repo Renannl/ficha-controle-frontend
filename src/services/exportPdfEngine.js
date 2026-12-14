@@ -24,12 +24,6 @@ function extractAllCssText() {
   return cssText;
 }
 
-// ============================================================
-// src/services/exportPdfEngine.js
-// Substitua APENAS a função buildFullHtml (printCss corrigido).
-// O generateBookPdf e o resto do arquivo continuam iguais.
-// ============================================================
-
 export function buildFullHtml(bodyHtml, cssText = "") {
   const printCss = `
     @page { size: A4; margin: 8mm; }

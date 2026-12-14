@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { tituloColecao } from "../../utils/colecaoTitulo";
 
 export default function ColecoesList({ colecoes, fichas }) {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function ColecoesList({ colecoes, fichas }) {
             className="colecao-card"
             onClick={() => navigate(`/colecao/${colecao.id}`)}
           >
-            <h3>{colecao.cliente}</h3>
+            <h3>{tituloColecao(colecao, fichasDaColecao)}</h3>
             <p>{colecao.codigo_proposta}</p>
 
             <div className="colecao-preview">

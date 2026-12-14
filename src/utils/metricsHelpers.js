@@ -1,7 +1,3 @@
-// ============================================================
-// utils/metricsHelpers.js — ARQUIVO COMPLETO
-// Helpers compartilhados entre os hooks de métricas do Dashboard
-// ============================================================
 
 export function dadosDe(ficha) {
   if (!ficha) return {};
