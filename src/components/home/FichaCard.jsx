@@ -33,7 +33,20 @@ export default function FichaCard({
   disabledParaPdf = false,
 }) {
   const status = getFichaStatus(ficha);
-  const pct = getProgressPct(ficha);
+  const progressoCalculado = Number(getProgressPct(ficha));
+
+  const pct =
+    status === "done" || status === "approved"
+      ? 100
+      : Math.round(
+          Math.min(
+            100,
+            Math.max(
+              0,
+              Number.isFinite(progressoCalculado) ? progressoCalculado : 0,
+            ),
+          ),
+        );
   const operadores = ficha.operadores || [];
 
   const podeExcluirFicha =
