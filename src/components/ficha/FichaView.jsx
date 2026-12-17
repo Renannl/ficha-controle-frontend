@@ -148,13 +148,30 @@ export default function FichaView({
 
   const handleUpdateFotoData = useCallback(
     (updater) => {
-      atualizarFicha(fichaId, (prev) => ({
-        ...prev,
-        fotoData:
+      atualizarFicha(fichaId, (prev) => {
+        const fotoData =
           typeof updater === "function"
             ? updater(prev?.fotoData ?? {})
-            : { ...prev?.fotoData, ...updater },
-      }));
+            : { ...(prev?.fotoData ?? {}), ...updater };
+
+        const totalFotos = Array.isArray(fotoData?.fotos)
+          ? fotoData.fotos.length
+          : 0;
+
+        const isFoto = String(prev?.operacao ?? "") === "80";
+        const statusAtual = String(prev?.status ?? "").trim().toLowerCase();
+
+        const deveVirarAndamento =
+          isFoto &&
+          totalFotos > 0 &&
+          (!statusAtual || statusAtual === "aberta");
+
+        return {
+          ...prev,
+          fotoData,
+          ...(deveVirarAndamento ? { status: "andamento" } : {}),
+        };
+      });
     },
     [fichaId, atualizarFicha],
   );
