@@ -26,6 +26,16 @@ function getTemplateItems(ficha) {
 }
 
 function getChecklistProgress(ficha) {
+  if (String(ficha.operacao ?? "") === "80") {
+    const fotos = ficha.fotoData?.fotos || [];
+
+    if (fotos.length === 0) {
+      return { total: 0, done: 0 };
+    }
+
+    return { total: fotos.length + 1, done: fotos.length };
+  }
+
   const templateItems = getTemplateItems(ficha);
   const itensSalvos = ficha.items || [];
 
