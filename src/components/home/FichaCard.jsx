@@ -3,6 +3,7 @@ import { OPERACOES } from "../../data/fichaTemplate";
 import { canDeleteFicha, canGeneratePdf } from "../../utils/hasPermission";
 import FichaTimerBadge from "./FichaTimerBadge";
 import { getRoleColor, getRoleLabel } from "../../utils/roleColors";
+import { getFichaPhotos } from "../../utils/getFichasPhotos";
 import {
   User,
   Tag,
@@ -12,6 +13,7 @@ import {
   CheckCircle2,
   FileText,
   Circle,
+  Camera,
 } from "lucide-react";
 import { FaFilePdf } from "react-icons/fa";
 import OperatorSelector from "./OperatorSelector";
@@ -48,6 +50,8 @@ export default function FichaCard({
           ),
         );
   const operadores = ficha.operadores || [];
+
+  const totalFotos = getFichaPhotos(ficha).length;
 
   const podeExcluirFicha =
     user?.username === "master" ||
@@ -136,6 +140,28 @@ export default function FichaCard({
               <Tag size={14} />
               {ficha.codigo || "-"}
             </span>
+
+            {totalFotos > 0 && (
+              <span
+                title={`${totalFotos} foto${totalFotos === 1 ? "" : "s"} registrada${totalFotos === 1 ? "" : "s"}`}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: "#2563eb",
+                  background: "rgba(37, 99, 235, 0.10)",
+                  padding: "3px 9px",
+                  borderRadius: 999,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Camera size={13} />
+                {totalFotos} foto{totalFotos === 1 ? "" : "s"}
+              </span>
+            )}
+
             {canGeneratePdf(user) && (
               <div className="pdf-selector">
                 <div
