@@ -27,7 +27,7 @@ export function estadoFicha(ficha) {
   if (aprov === "reprovado") return "reprovada";
   if (aprov === "aprovado") return "concluida";
   if (
-    ["finalizada", "concluida", "concluída", "concluido", "concluído", "done", "fechada"].includes(
+    ["finalizada", "concluida", "concluída", "concluido", "concluído", "fechada"].includes(
       status,
     )
   ) {
