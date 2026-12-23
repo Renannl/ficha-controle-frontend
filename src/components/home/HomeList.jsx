@@ -17,6 +17,56 @@ import { getColecaoStatus } from "../../utils/colecaoStatus";
 import { partesTituloColecao } from "../../utils/colecaoTitulo";
 import { useConfiguracoes } from "../../hooks/useConfiguracoes";
 
+const TIPO_RELATORIO = {
+  80: { label: "Ficha Fotográfica", ordem: 1 },
+  50: { label: "TAF", ordem: 2 },
+  10: { label: "Ficha de Produção", ordem: 3 },
+};
+
+function parseIndFicha(f) {
+  const ind = f?.numeroInd ?? f?.dados?.numeroInd ?? f?.numero_ind ?? "";
+  const partes = String(ind || "").split("-");
+  return {
+    base: parseInt(partes[0]?.replace(/\D/g, ""), 10) || 0,
+    sufixo: parseInt(partes[1]?.replace(/\D/g, ""), 10) || 0,
+  };
+}
+
+// 🆕 Compara duas fichas pelo IND (menor → maior)
+function compararPorInd(a, b) {
+  const pa = parseIndFicha(a);
+  const pb = parseIndFicha(b);
+  if (pa.base !== pb.base) return pa.base - pb.base;
+  return pa.sufixo - pb.sufixo;
+}
+
+// 🆕 Tipo de relatório da ficha (80 = Fotográfica, 50 = TAF, 10 = Produção)
+function tipoRelatorioDaFicha(f) {
+  const op = String(f?.operacao || f?.dados?.operacao || "");
+  return TIPO_RELATORIO[op] || { label: "Outro", ordem: 99 };
+}
+
+// 🆕 Agrupa por tipo de relatório e ordena cada grupo por IND
+function agruparFichasPorTipoOrdenadas(fichas) {
+  const grupos = new Map();
+
+  for (const f of fichas) {
+    const tipo = tipoRelatorioDaFicha(f);
+    if (!grupos.has(tipo.label)) {
+      grupos.set(tipo.label, { ordem: tipo.ordem, fichas: [] });
+    }
+    grupos.get(tipo.label).fichas.push(f);
+  }
+
+  // Ordena cada grupo pelo IND (menor → maior)
+  for (const [label, g] of grupos) {
+    g.fichas.sort(compararPorInd);
+  }
+
+  // Retorna os grupos na ordem definida (Fotográfica, TAF, Produção)
+  return [...grupos.entries()].sort((a, b) => a[1].ordem - b[1].ordem);
+}
+
 function TituloComInd({ colecao, fichas, semNome }) {
   const { nome, etiqueta } = partesTituloColecao(colecao, fichas, semNome);
   return (
@@ -108,9 +158,12 @@ export default function HomeList({
       const fichasDaCol = fichas.filter((f) => f.colecao_id === col.id);
       const isExpanded = expandedColecaoId === col.id;
 
+      const grupos = agruparFichasPorTipoOrdenadas(fichasDaCol);
+      const fichasOrdenadas = grupos.flatMap(([, g]) => g.fichas);
+
       const preview = isExpanded
-        ? fichasDaCol
-        : fichasDaCol.slice(0, LIMITE_PREVIEW);
+        ? fichasOrdenadas
+        : fichasOrdenadas.slice(0, LIMITE_PREVIEW);
 
       const resto = fichasDaCol.length - LIMITE_PREVIEW;
       const colecaoStatus = getColecaoStatus(fichasDaCol);
@@ -397,10 +450,13 @@ export default function HomeList({
             )}
           </div>
         )}
-
       </div>
     );
   }
+
+  const fichasOrdenadas = agruparFichasPorTipoOrdenadas(filteredFichas).flatMap(
+    ([, g]) => g.fichas,
+  );
 
   return (
     <div className="home-list animate-scaleIn">
@@ -420,7 +476,7 @@ export default function HomeList({
           Nenhuma ficha encontrada nesta coleção.
         </div>
       ) : (
-        filteredFichas.map((ficha, i) => (
+        fichasOrdenadas.map((ficha, i) => (
           <FichaCard
             key={ficha.dbId}
             ficha={ficha}

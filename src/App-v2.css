@@ -853,6 +853,37 @@
   transition: transform 0.15s ease;
 }
 
+/* ============================================================
+   ADICIONE ao seu CSS global
+   ============================================================ */
+
+/* Grupo de tipo de relatório dentro da prévia da coleção */
+.preview-grupo-tipo {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+}
+
+.preview-grupo-tipo:last-child {
+  margin-bottom: 0;
+}
+
+.preview-grupo-titulo {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted, #94a3b8);
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  padding-bottom: 3px;
+  margin-bottom: 3px;
+}
+
+/* Ajusta o preview-ficha para caber dentro do grupo */
+.preview-grupo-tipo .preview-ficha {
+  padding: 3px 0;
+}
+
 .stat-icon {
   width: 36px;
   height: 36px;
