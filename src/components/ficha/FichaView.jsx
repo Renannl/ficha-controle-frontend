@@ -159,7 +159,9 @@ export default function FichaView({
           : 0;
 
         const isFoto = String(prev?.operacao ?? "") === "80";
-        const statusAtual = String(prev?.status ?? "").trim().toLowerCase();
+        const statusAtual = String(prev?.status ?? "")
+          .trim()
+          .toLowerCase();
 
         const deveVirarAndamento =
           isFoto &&
@@ -715,25 +717,34 @@ export default function FichaView({
     return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
+  function hojeISO() {
+    const d = new Date();
+    const ano = d.getFullYear();
+    const mes = String(d.getMonth() + 1).padStart(2, "0");
+    const dia = String(d.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+  }
+
   async function handleFinalizar() {
     if (!ficha) return;
 
     const isTafOp = String(ficha.operacao ?? "") === "50";
+    const dataFinalizacao = hojeISO(); // 🆕 uma única fonte
 
     const fichaEfetiva = { ...ficha };
+
+    // 🆕 Data de Término é preenchida ao finalizar, em QUALQUER ficha
+    fichaEfetiva.dataTermino = dataFinalizacao;
 
     if (isTafOp) {
       if (!fichaEfetiva.dataInicio) {
         fichaEfetiva.dataInicio = fichaEfetiva.createdAt
-          ? new Date(fichaEfetiva.createdAt).toLocaleDateString("pt-BR")
-          : new Date().toLocaleDateString("pt-BR");
+          ? new Date(fichaEfetiva.createdAt).toISOString().slice(0, 10)
+          : dataFinalizacao;
       }
-      fichaEfetiva.dataTermino = new Date().toLocaleDateString("pt-BR");
       fichaEfetiva.tafData = {
         ...fichaEfetiva.tafData,
-        dataTeste:
-          fichaEfetiva.tafData?.dataTeste ||
-          new Date().toLocaleDateString("pt-BR"),
+        dataTeste: fichaEfetiva.tafData?.dataTeste || dataFinalizacao,
         testadores: montarTestadores(),
       };
     }
@@ -785,12 +796,9 @@ export default function FichaView({
 
     atualizarFicha(fichaId, {
       ...(isTafOp
-        ? {
-            dataInicio: fichaEfetiva.dataInicio,
-            dataTermino: fichaEfetiva.dataTermino,
-            tafData: fichaEfetiva.tafData,
-          }
+        ? { dataInicio: fichaEfetiva.dataInicio, tafData: fichaEfetiva.tafData }
         : {}),
+      dataTermino: fichaEfetiva.dataTermino,
       status: "finalizada",
       statusAprovacao: "aguardando",
       finalizadaAt: new Date().toISOString(),
@@ -1173,9 +1181,13 @@ export default function FichaView({
           onSalvar={renomearFicha}
           onFechar={() => setEditandoTitulo(false)}
           mensagemSucesso={(r) =>
-            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(r.fichas || [])
+            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(
+              r.fichas || []
+            )
               .map((f) => f.codigo)
-              .join(", ")}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
+              .join(
+                ", ",
+              )}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
           }
         />
       )}
