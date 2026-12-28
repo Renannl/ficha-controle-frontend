@@ -86,6 +86,7 @@ export default function FichaView({
   const etapasLiberadas = ficha?.etapasLiberadas || [];
   const podeLiberarEtapas = canLiberarEtapas(user);
   const dadosFicha = ficha?.dados || {};
+  const tokenPublicoQR = ficha?.tokenPublico || dadosFicha?.tokenPublico || "";
   const isCCM = ficha?.tipoPainel === "ccm" || dadosFicha?.tipoPainel === "ccm";
   const { gavetas } = useGavetas(ficha?.dbId || fichaId);
   const sessaoIniciada = sessoes.some(
@@ -1132,7 +1133,7 @@ export default function FichaView({
         )}
       </div>
 
-      {ficha?.tokenPublico &&
+      {tokenPublicoQR &&
         (user?.role === "admin" ||
           user?.permissoes?.includes("ver_qrcode")) && (
           <button
@@ -1146,7 +1147,7 @@ export default function FichaView({
 
       <QrCodeModal
         open={qrOpen}
-        url={montarUrlPublica(ficha?.tokenPublico)}
+        url={montarUrlPublica(tokenPublicoQR)}
         filename={`qr-code-${ficha?.numeroInd || ficha?.dbId || "painel"}.png`}
         fichaId={ficha?.dbId}
         cliente={ficha?.dados?.cliente || ficha?.cliente || ""}

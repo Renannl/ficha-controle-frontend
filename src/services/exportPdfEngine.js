@@ -70,6 +70,52 @@ export function buildFullHtml(bodyHtml, cssText = "") {
       overflow: hidden !important;
     }
 
+    /* ============================================================
+   FOTOS — uma foto inteira por página, sem faixas nem borda dupla
+   ============================================================ */
+    .foto-frame {
+      position: relative !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 100% !important;
+      height: 155mm !important;
+      margin: 0 !important;
+      padding: 2mm !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: #f5f5f5 !important;
+      overflow: hidden !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+
+    .foto-frame img.foto-contain {
+      position: static !important;
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+      border: none !important;
+      object-fit: contain !important;
+      object-position: center !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+
+    /* Foto de gaveta renderizada como background: também contida */
+    div[style*="url("][class*="foto"] {
+      background-size: contain !important;
+      background-repeat: no-repeat !important;
+      background-position: center !important;
+      background-color: #f5f5f5 !important;
+    }
+
+
     /* Se for o primeiro elemento do Body, não deixa página em branco */
     body > .fotos-pdf:first-child,
     body > .print-view-root.fotos-pdf:first-child {
