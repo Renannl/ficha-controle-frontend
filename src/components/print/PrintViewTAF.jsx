@@ -1,5 +1,6 @@
-import { useLayoutEffect } from "react";
+import { Fragment, useLayoutEffect } from "react";
 import { useInstrumentosTaf } from "../../data/instrumentosTaf";
+import { getPainelVerificacaoItems } from "../../data/painelTemplates";
 import "./taf-impressao/taf-impressao.css";
 import { usarRecursosTaf } from "./taf-impressao/recursosTaf";
 import { semUsuariosOcultos } from "../../utils/usuarioOculto";
@@ -94,11 +95,26 @@ export default function PrintViewTAF({ ficha, op, isBook = false }) {
   const hiPot = taf.hiPot || {};
   const assinaturas = ficha.assinaturas || {};
   const usados = new Set(taf.instrumentosSelecionados || []);
+
   const { instrumentos: listaInstrumentos } = useInstrumentosTaf();
+
   const instrumentos = usados.size
     ? listaInstrumentos.filter((inst) => usados.has(inst.id))
     : listaInstrumentos;
   const idCurto = String(ficha.id ?? "").slice(0, 8).toUpperCase();
+
+  const itensFolha = ficha.tipoPainel
+    ? getPainelVerificacaoItems(ficha.tipoPainel)
+    : op?.items || [];
+  const respostaPorId = new Map(
+    (ficha.items || []).map((i) => [String(i.id ?? ""), i.resultado]),
+  );
+
+  const metade = Math.ceil(itensFolha.length / 2);
+  const colunasItens = [
+    itensFolha.slice(0, metade),
+    itensFolha.slice(metade),
+  ].filter((c) => c.length);
 
   useLayoutEffect(() => usarRecursosTaf(), []);
 
@@ -224,38 +240,64 @@ export default function PrintViewTAF({ ficha, op, isBook = false }) {
           </h2>
           <Aplicavel naoAplicavel={taf.functionalNotApplicable} />
         </div>
-        <table className="taf2-lista">
-          <thead>
-            <tr>
-              <th>Item de inspeção</th>
-              <th className="taf2-col">C<small>conforme</small></th>
-              <th className="taf2-col">NC<small>não conforme</small></th>
-              <th className="taf2-col">N/A<small>não aplicável</small></th>
-            </tr>
-          </thead>
-          <tbody>
-            {(op?.items || []).map((item, idx) => {
-              const res = ficha.items?.[idx]?.resultado;
-              return (
-                <tr key={item.id}>
-                  <td>
-                    <span className="taf2-n">{String(idx + 1).padStart(2, "0")}</span>
-                    {item.descricao}
-                  </td>
-                  <td className="taf2-col">
-                    <i className={`taf2-bola ${res === "ok" ? "marcado" : ""}`} />
-                  </td>
-                  <td className="taf2-col">
-                    <i className={`taf2-bola ${res === "erro" ? "marcado" : ""}`} />
-                  </td>
-                  <td className="taf2-col">
-                    <i className={`taf2-bola ${res === "na" ? "marcado" : ""}`} />
-                  </td>
+        <div className="taf2-duas-colunas">
+          {colunasItens.map((coluna, ci) => (
+            <table className="taf2-lista" key={ci}>
+              <thead>
+                <tr>
+                  <th>Item de inspeção</th>
+                  <th className="taf2-col">C<small>conforme</small></th>
+                  <th className="taf2-col">NC<small>não conforme</small></th>
+                  <th className="taf2-col">N/A<small>não aplicável</small></th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {coluna.map((item, idx) => {
+                  const nGlobal = ci * metade + idx;
+                  const chave = String(item.id ?? "");
+
+                  const res = respostaPorId.has(chave)
+                    ? respostaPorId.get(chave)
+                    : ficha.items?.[nGlobal]?.resultado;
+                  const categoria = item.categoria || "";
+
+                  const anterior = idx === 0 ? null : coluna[idx - 1]?.categoria;
+                  const abreGrupo = categoria && (idx === 0 || categoria !== anterior);
+                  const continua = idx === 0 && ci > 0 && categoria === itensFolha[nGlobal - 1]?.categoria;
+                  return (
+                    <Fragment key={item.id ?? idx}>
+                      {abreGrupo && (
+                        <tr className="taf2-grupo">
+                          <td colSpan={4}>
+                            {categoria}
+                            {continua ? " (cont.)" : ""}
+                          </td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td>
+                          <span className="taf2-n">
+                            {String(nGlobal + 1).padStart(2, "0")}
+                          </span>
+                          {item.descricao}
+                        </td>
+                        <td className="taf2-col">
+                          <i className={`taf2-bola ${res === "ok" ? "marcado" : ""}`} />
+                        </td>
+                        <td className="taf2-col">
+                          <i className={`taf2-bola ${res === "erro" ? "marcado" : ""}`} />
+                        </td>
+                        <td className="taf2-col">
+                          <i className={`taf2-bola ${res === "na" ? "marcado" : ""}`} />
+                        </td>
+                      </tr>
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          ))}
+        </div>
       </section>
 
       <section className="taf2-card taf2-obs">

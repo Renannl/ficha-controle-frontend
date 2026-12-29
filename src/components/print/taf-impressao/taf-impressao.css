@@ -4,6 +4,7 @@
 }
 
 .taf2 {
+
   page: taf2;
   width: 210mm;
   min-height: 296mm;
@@ -33,6 +34,7 @@
   margin: 0;
   padding: 0;
 }
+
 .taf2-topo {
   display: grid;
   grid-template-columns: 18mm 1fr 44mm;
@@ -112,6 +114,7 @@
   background-size: auto 6.5mm;
   height: 9.7mm;
 }
+
 .taf2-check {
   display: inline-block;
   width: 4mm;
@@ -134,6 +137,7 @@
   border-width: 0 0.55mm 0.55mm 0;
   transform: rotate(45deg);
 }
+
 .taf2-card {
   border: 1px solid #cbd1db;
   border-radius: 2.5mm;
@@ -195,6 +199,7 @@
   width: 1mm;
   height: 1.9mm;
 }
+
 .taf2-campos {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -234,6 +239,7 @@
 .taf2-c4 { grid-column: span 4; }
 .taf2-campos .taf2-fim { border-right: 0; }
 .taf2-campos .taf2-ult { border-bottom: 0; }
+
 .taf2-equip {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -271,6 +277,7 @@
   border-bottom: 1px dashed #cbd1db;
   height: 3.6mm;
 }
+
 .taf2-medidas {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -319,6 +326,7 @@
 }
 .taf2-medida.taf2-destaque .taf2-caixa { min-width: 22mm; }
 .taf2-medidas.taf2-hipot .taf2-caixa { min-width: 15mm; }
+
 .taf2-lista {
   width: 100%;
   border-collapse: collapse;
@@ -380,6 +388,7 @@
   border-radius: 50%;
   background: #1a4b50;
 }
+
 .taf2 > .taf2-obs {
   flex: 1 1 auto;
   display: flex;
@@ -402,6 +411,7 @@
   background-position: 0 1.4mm;
 }
 .taf2-linhas .taf2-vazio { color: #9ca3af; }
+
 .taf2-assin {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -448,6 +458,7 @@
   padding-top: 1.8mm;
 }
 .taf2-rodape b { color: #2d9ca3; font-weight: 700; }
+
 .taf2-card { break-inside: avoid; }
 .taf2-assin { break-inside: avoid; }
 .taf2-cab { break-after: avoid; }
@@ -455,3 +466,44 @@
 .taf2-medida,
 .taf2-campo,
 .taf2-lista tr { break-inside: avoid; }
+
+.taf2-lista tr.taf2-grupo td {
+  background: #eef1f5;
+  font-size: 6.2pt;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #5a6474;
+  padding: 0.9mm 3mm;
+  border-bottom: 1px solid #cbd1db;
+}
+
+.taf2-duas-colunas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+.taf2-duas-colunas > .taf2-lista + .taf2-lista {
+  border-left: 1px solid #cbd1db;
+}
+.taf2-duas-colunas .taf2-lista td:first-child {
+
+  word-break: break-word;
+}
+
+.taf2-duas-colunas .taf2-lista td {
+  font-size: 6.4pt;
+  padding: 0.45mm 1.6mm;
+  line-height: 1.15;
+}
+.taf2-duas-colunas .taf2-lista th {
+  font-size: 5.6pt;
+  padding: 0.6mm 1.6mm;
+}
+.taf2-duas-colunas .taf2-lista th small { font-size: 4.8pt; }
+.taf2-duas-colunas .taf2-lista tr.taf2-grupo td {
+  font-size: 5.6pt;
+  padding: 0.5mm 1.6mm;
+}
+.taf2-duas-colunas .taf2-bola { width: 2.6mm; height: 2.6mm; }
+.taf2-duas-colunas .taf2-col { width: 9mm; }

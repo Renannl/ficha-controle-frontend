@@ -1,8 +1,144 @@
 import React from "react";
+import { enderecoFotoGaveta } from "../../hooks/useGavetas";
 
 const HEADER_BG = "#1a4b50";
 const HEADER_FG = "#fff";
-const BORDER_COLOR = "#333";
+const FOTOS_POR_PAGINA = 4;
+
+const estiloPagina = {
+  boxSizing: "border-box",
+  width: "100%",
+  height: "190mm",
+  paddingTop: "4mm",
+  display: "flex",
+  flexDirection: "column",
+  overflow: "hidden",
+  breakInside: "avoid",
+  pageBreakInside: "avoid",
+};
+
+const estiloGrade = {
+  flex: "1 1 0",
+  minHeight: 0,
+  display: "grid",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  gridTemplateRows: "repeat(2, minmax(0, 1fr))",
+  gap: "3mm",
+};
+
+function dividirEmPaginas(fotos) {
+  const paginas = [];
+  for (let i = 0; i < fotos.length; i += FOTOS_POR_PAGINA) {
+    paginas.push(fotos.slice(i, i + FOTOS_POR_PAGINA));
+  }
+  return paginas;
+}
+
+function FotoCard({ foto, numero }) {
+  const descricao = foto?.nomeControle || foto?.descricao || "Sem descrição";
+
+  return (
+    <div
+      style={{
+        minWidth: 0,
+        minHeight: 0,
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        border: "1px solid #333",
+        borderRadius: 3,
+        background: "#fff",
+        breakInside: "avoid",
+        pageBreakInside: "avoid",
+      }}
+    >
+      <div
+        style={{
+          flex: "0 0 auto",
+          minWidth: 0,
+          display: "flex",
+          alignItems: "center",
+          gap: "2mm",
+          padding: "2mm 3mm",
+          background: "#e8f5e9",
+          borderBottom: "1px solid #bbb",
+          fontSize: 9,
+          fontWeight: 700,
+        }}
+      >
+        <span
+          style={{
+            flex: "0 0 6mm",
+            width: "6mm",
+            height: "6mm",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "50%",
+            background: HEADER_BG,
+            color: HEADER_FG,
+            fontSize: 7,
+          }}
+        >
+          {numero}
+        </span>
+        <span
+          style={{
+            minWidth: 0,
+            flex: 1,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {descricao}
+        </span>
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          flex: "1 1 0",
+          minWidth: 0,
+          minHeight: 0,
+          overflow: "hidden",
+          background: "#f5f5f5",
+        }}
+      >
+        {foto?.src ? (
+          <img
+            src={foto.src}
+            alt={descricao}
+            style={{
+              position: "absolute",
+              top: "2mm",
+              left: "2mm",
+              width: "calc(100% - 4mm)",
+              height: "calc(100% - 4mm)",
+              objectFit: "contain",
+              objectPosition: "center",
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#999",
+              fontSize: 9,
+              fontWeight: 600,
+            }}
+          >
+            SEM FOTO
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function PrintViewGavetaFotos({
   gaveta,
@@ -10,14 +146,12 @@ export default function PrintViewGavetaFotos({
   numeroG,
   isBook = false,
 }) {
-  const fotos = gaveta?.dados?.fotos || [];
+  const fotos = (gaveta?.dados?.fotos || []).map((foto) => ({
+    ...foto,
+    src: enderecoFotoGaveta(foto, { impressao: true }),
+  }));
 
-  const FOTOS_POR_PAGINA = 6;
-  const pages = [];
-  for (let i = 0; i < fotos.length; i += FOTOS_POR_PAGINA) {
-    pages.push({ items: fotos.slice(i, i + FOTOS_POR_PAGINA) });
-  }
-
+  const paginas = dividirEmPaginas(fotos);
   const numeroFormatado = `G${String(numeroG).padStart(2, "0")}`;
   const indCompartilhado = ficha?.numeroInd || ficha?.dados?.numeroInd || "—";
 
@@ -30,164 +164,87 @@ export default function PrintViewGavetaFotos({
       }
       style={{ fontFamily: "Inter, sans-serif", color: "#000" }}
     >
-      {pages.map((page, pageIdx) => (
-        <div
+      {paginas.map((grupo, pageIdx) => (
+        <section
           key={pageIdx}
           style={{
+            ...estiloPagina,
             pageBreakBefore: pageIdx > 0 ? "always" : undefined,
             breakBefore: pageIdx > 0 ? "page" : undefined,
-            paddingTop: "4mm",
           }}
         >
-          <div
+          <header
             style={{
+              flex: "0 0 auto",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              gap: "4mm",
+              marginBottom: "3mm",
+              padding: "4mm 7mm",
               background: HEADER_BG,
               color: HEADER_FG,
-              padding: "5mm 8mm",
-              borderTopLeftRadius: 4,
-              borderTopRightRadius: 4,
-              marginBottom: "3mm",
             }}
           >
-            <div>
+            <div style={{ flex: "0 0 auto" }}>
               <div style={{ fontSize: 12, fontWeight: 800 }}>IndusPower</div>
               <div style={{ fontSize: 7, opacity: 0.8 }}>
                 Powering Solutions
               </div>
             </div>
-            <div style={{ fontSize: 11, fontWeight: 700 }}>
-              RELATÓRIO FOTOGRÁFICO — {numeroFormatado}
-            </div>
+
             <div
               style={{
+                minWidth: 0,
+                flex: 1,
+                textAlign: "center",
+                fontSize: 11,
+                fontWeight: 700,
+              }}
+            >
+              RELATÓRIO FOTOGRÁFICO — {numeroFormatado}
+            </div>
+
+            <div
+              style={{
+                flex: "0 0 28%",
+                textAlign: "right",
                 fontSize: 9,
                 fontWeight: 600,
-                maxWidth: "26%",
-                textAlign: "right",
               }}
             >
               {ficha?.cliente || ficha?.dados?.cliente || ""}
               <br />
               {indCompartilhado}
             </div>
-          </div>
+          </header>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "3mm",
-            }}
-          >
-            {page.items.map((foto, idx) => {
-              const fotoNumero = pageIdx * FOTOS_POR_PAGINA + idx + 1;
-
+          <div style={estiloGrade}>
+            {grupo.map((foto, idx) => {
+              const numero = pageIdx * FOTOS_POR_PAGINA + idx + 1;
               return (
-                <div
-                  key={foto.id ?? idx}
-                  style={{
-                    border: `1px solid ${BORDER_COLOR}`,
-                    borderRadius: 3,
-                    overflow: "hidden",
-                    background: "#fff",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "2mm",
-                      padding: "2mm 3mm",
-                      background: "#e8f5e9",
-                      borderBottom: `1px solid ${BORDER_COLOR}`,
-                      fontSize: 9,
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span
-                      style={{
-                        background: HEADER_BG,
-                        color: HEADER_FG,
-                        borderRadius: "50%",
-                        width: "6mm",
-                        height: "6mm",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 7,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {fotoNumero}
-                    </span>
-                    <span
-                      style={{
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        flex: 1,
-                      }}
-                    >
-                      {foto.nomeControle || foto.descricao || "Sem descrição"}
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "66mm",
-                      background:
-                        foto?.dataUrl || foto?.imagem
-                          ? `url(${foto?.dataUrl || foto?.imagem}) center/cover no-repeat`
-                          : "#f5f5f5",
-                      backgroundColor:
-                        foto?.dataUrl || foto?.imagem ? "#fff" : "#f5f5f5",
-                    }}
-                  >
-                    {!foto?.dataUrl && !foto?.imagem && (
-                      <div
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <span
-                          style={{
-                            color: "#999",
-                            fontSize: 9,
-                            fontWeight: 600,
-                          }}
-                        >
-                          SEM FOTO
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <FotoCard
+                  key={foto?.id ?? `${pageIdx}-${idx}`}
+                  foto={foto}
+                  numero={numero}
+                />
               );
             })}
           </div>
 
-          <div
+          <footer
             style={{
+              flex: "0 0 auto",
+              marginTop: "2mm",
               textAlign: "right",
               fontSize: 8,
-              color: "#999",
-              marginTop: "2mm",
-              paddingRight: "2mm",
+              color: "#777",
             }}
           >
-            {numeroFormatado} · Página {pageIdx + 1} de {pages.length}
-          </div>
-        </div>
+            {numeroFormatado} · Página {pageIdx + 1} de {paginas.length}
+          </footer>
+        </section>
       ))}
     </div>
   );
 }
-

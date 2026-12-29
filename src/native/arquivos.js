@@ -37,6 +37,41 @@ export async function entregarDataUrl(dataUrl, nome) {
   return entregarArquivo(new Blob([bytes], { type: tipo }), nome);
 }
 
+const PEDACO = 3 * 1024 * 1024;
+
+async function gravarArquivo(Filesystem, Directory, caminho, blob) {
+  if (blob.size <= PEDACO) {
+    const { uri } = await Filesystem.writeFile({
+      path: caminho,
+      data: await blobParaBase64(blob),
+      directory: Directory.Cache,
+    });
+    return uri;
+  }
+
+  let uri = "";
+  for (let inicio = 0; inicio < blob.size; inicio += PEDACO) {
+    const parte = await blobParaBase64(
+      blob.slice(inicio, Math.min(inicio + PEDACO, blob.size)),
+    );
+    if (inicio === 0) {
+      const r = await Filesystem.writeFile({
+        path: caminho,
+        data: parte,
+        directory: Directory.Cache,
+      });
+      uri = r.uri;
+    } else {
+      await Filesystem.appendFile({
+        path: caminho,
+        data: parte,
+        directory: Directory.Cache,
+      });
+    }
+  }
+  return uri;
+}
+
 export async function entregarArquivo(blob, nome = "arquivo") {
   if (!Capacitor.isNativePlatform()) return false;
 
@@ -48,11 +83,7 @@ export async function entregarArquivo(blob, nome = "arquivo") {
     ]);
 
   const nomeSeguro = String(nome).replace(/[\\/:*?"<>|]/g, "-") || "arquivo";
-  const { uri } = await Filesystem.writeFile({
-    path: nomeSeguro,
-    data: await blobParaBase64(blob),
-    directory: Directory.Cache,
-  });
+  const uri = await gravarArquivo(Filesystem, Directory, nomeSeguro, blob);
 
   try {
     await FileOpener.open({
@@ -61,6 +92,7 @@ export async function entregarArquivo(blob, nome = "arquivo") {
       openWithDefault: true,
     });
   } catch {
+
     await Share.share({ title: nomeSeguro, files: [uri] });
   }
   return true;

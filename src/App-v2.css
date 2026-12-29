@@ -853,37 +853,6 @@
   transition: transform 0.15s ease;
 }
 
-/* ============================================================
-   ADICIONE ao seu CSS global
-   ============================================================ */
-
-/* Grupo de tipo de relatório dentro da prévia da coleção */
-.preview-grupo-tipo {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 6px;
-}
-
-.preview-grupo-tipo:last-child {
-  margin-bottom: 0;
-}
-
-.preview-grupo-titulo {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted, #94a3b8);
-  border-bottom: 1px solid var(--border, #e2e8f0);
-  padding-bottom: 3px;
-  margin-bottom: 3px;
-}
-
-/* Ajusta o preview-ficha para caber dentro do grupo */
-.preview-grupo-tipo .preview-ficha {
-  padding: 3px 0;
-}
-
 .stat-icon {
   width: 36px;
   height: 36px;
@@ -1109,6 +1078,31 @@
   color: var(--text-secondary);
   align-self: stretch;
   animation: fadeInPreview 0.25s ease;
+}
+
+.preview-grupo-tipo {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+}
+
+.preview-grupo-tipo:last-child {
+  margin-bottom: 0;
+}
+
+.preview-grupo-titulo {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted, #94a3b8);
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  padding-bottom: 3px;
+  margin-bottom: 3px;
+}
+
+.preview-grupo-tipo .preview-ficha {
+  padding: 3px 0;
 }
 
 .preview-ficha-more {
@@ -3997,6 +3991,7 @@ body {
   font-size: 12px;
   border: none;
 }
+
 .user-avatar--foto {
   overflow: hidden;
 }
@@ -4086,16 +4081,19 @@ body {
   break-inside: avoid;
   page-break-inside: avoid;
 }
+
 .gaveta img,
 .gaveta .foto,
 .gaveta .secao-fotos {
   break-inside: avoid;
   page-break-inside: avoid;
 }
+
 .gaveta {
   break-before: page;
   page-break-before: always;
 }
+
 .gaveta::after {
   content: "";
   display: block;
@@ -4208,6 +4206,7 @@ body {
   padding: 0 20px 20px;
   gap: 14px;
 }
+
 .concluidas-card .colecao-card {
   opacity: 0.92;
   transition:
@@ -4219,6 +4218,7 @@ body {
   opacity: 1;
   transform: translateY(-2px);
 }
+
 .concluidas-card .colecoes-grid::before {
   content: "";
   display: block;
@@ -10769,6 +10769,7 @@ svg {
   margin: 0 auto;
   padding: 20px;
 }
+
 .rnc-header {
   display: flex;
   align-items: center;
@@ -10793,6 +10794,7 @@ svg {
   font-size: 12px;
   color: var(--text-secondary, #64748b);
 }
+
 .rnc-btn {
   display: inline-flex;
   align-items: center;
@@ -10831,6 +10833,7 @@ svg {
 .rnc-btn-ghost:hover {
   background: var(--bg-hover, #f1f5f9);
 }
+
 .rnc-tabs {
   display: flex;
   gap: 4px;
@@ -10861,6 +10864,7 @@ svg {
   color: #1976d2;
   border-bottom-color: #1976d2;
 }
+
 .rnc-lista-wrap {
   overflow-x: auto;
   border: 1px solid var(--border-color, #e2e8f0);
@@ -10947,6 +10951,7 @@ svg {
   color: var(--text-secondary, #94a3b8);
   font-size: 14px;
 }
+
 .rnc-form {
   display: flex;
   flex-direction: column;
@@ -11027,6 +11032,7 @@ svg {
   resize: vertical;
   min-height: 70px;
 }
+
 .rnc-opcoes {
   display: flex;
   flex-wrap: wrap;
@@ -11056,11 +11062,13 @@ svg {
   accent-color: #1976d2;
   cursor: pointer;
 }
+
 .rnc-form-actions {
   display: flex;
   justify-content: flex-end;
   padding: 8px 0 20px;
 }
+
 @media (max-width: 640px) {
   .rnc-screen {
     padding: 12px;
@@ -11149,11 +11157,6 @@ svg {
   background: #fee2e2;
 }
 
-/* ============================================================
-   RNC — estilos extras para isolação e histórico de auditoria
-   Adicione ao seu CSS global (ex.: App.css / App-v2.css)
-   ============================================================ */
-
 .rnc-lock-hint {
   display: inline-flex;
   align-items: center;
@@ -11167,6 +11170,7 @@ svg {
   font-weight: 600;
   vertical-align: middle;
 }
+
 .rnc-historico-wrap {
   display: flex;
   flex-direction: column;
@@ -11191,6 +11195,7 @@ svg {
   font-size: 12px;
   padding: 7px 10px;
 }
+
 .rnc-badge {
   display: inline-block;
   padding: 2px 8px;
@@ -11549,6 +11554,11 @@ svg {
   border-color: var(--accent, #1976d2);
   color: #fff;
 }
+
+.gaveta-girando {
+  animation: spin 1s linear infinite;
+}
+
 .gaveta-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -11731,6 +11741,7 @@ svg {
   text-transform: none;
   letter-spacing: 0;
 }
+
 .taf-equip-titulo {
   display: flex;
   align-items: center;
@@ -11856,6 +11867,7 @@ svg {
     grid-template-columns: 1fr;
   }
 }
+
 .colecao-card-nome {
   min-width: 0;
   overflow: hidden;
@@ -11877,6 +11889,7 @@ svg {
   min-width: 0;
   flex: 1 1 auto;
 }
+
 .view-toggle-slider {
   width: calc(25% - var(--toggle-pad));
 }
@@ -12245,6 +12258,7 @@ svg {
     font-size: 17px;
   }
 }
+
 .new-ficha-opt-estado {
   display: inline-block;
   align-self: flex-start;
@@ -12276,6 +12290,7 @@ svg {
   color: var(--red);
   border-color: var(--red);
 }
+
 .admin-abas {
   display: flex;
   flex-wrap: wrap;
@@ -12757,6 +12772,7 @@ svg {
     flex: 1 1 100%;
   }
 }
+
 .taf-equip-opcao-vencida {
   color: var(--red);
   font-weight: 700;
@@ -12820,6 +12836,7 @@ svg {
   background: var(--blue-primary);
   border-color: var(--blue-primary);
 }
+
 .instr-tela-sub {
   font-size: 12.5px;
   line-height: 1.45;

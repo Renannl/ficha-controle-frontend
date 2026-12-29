@@ -26,191 +26,89 @@ function extractAllCssText() {
 
 export function buildFullHtml(bodyHtml, cssText = "") {
   const printCss = `
-    @page { size: A4; margin: 8mm; }
+  @page { size: A4; margin: 8mm; }
 
-    html, body {
-      width: 100% !important;
-      height: auto !important;
-      min-height: 0 !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      background: #ffffff !important;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
+  html, body {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 
-    * {
-      box-sizing: border-box;
-      max-width: 100%;
-    }
+  * { box-sizing: border-box; }
 
-    #book-print-root,
-    #print-view-root {
-      width: 100% !important;
-      height: auto !important;
-      overflow: visible !important;
-      position: static !important;
-      display: block !important;
-    }
+  #book-print-root,
+  #print-view-root {
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+  }
 
-    /* ============================================================
-       CADA GAVETA COMEÇA EM PÁGINA NOVA
-       ------------------------------------------------------------
-       No PrintViewGavetaFotos / PrintViewFotos, o wrapper de cada
-       gaveta (ou de cada bloco) tem as classes:
-         "print-view-root fotos-pdf"
-       Portanto cada .fotos-pdf = UMA gaveta (ou um bloco de fotos).
-       ============================================================ */
-    .fotos-pdf,
-    .print-view-root.fotos-pdf {
-      break-before: page !important;
-      page-break-before: always !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      overflow: hidden !important;
-    }
+  .fotos-pdf {
+    break-before: page !important;
+    page-break-before: always !important;
+    width: 100% !important;
+  }
+  body > .fotos-pdf:first-child {
+    break-before: auto !important;
+    page-break-before: auto !important;
+  }
 
-    /* ============================================================
-   FOTOS — uma foto inteira por página, sem faixas nem borda dupla
-   ============================================================ */
-    .foto-frame {
-      position: relative !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      width: 100% !important;
-      height: 155mm !important;
-      margin: 0 !important;
-      padding: 2mm !important;
-      border: none !important;
-      outline: none !important;
-      box-shadow: none !important;
-      background: #f5f5f5 !important;
-      overflow: hidden !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-    }
+  .fotos-pagina {
+    height: 281mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    break-inside: avoid;
+  }
 
-    .foto-frame img.foto-contain {
-      position: static !important;
-      display: block !important;
-      width: 100% !important;
-      height: 100% !important;
-      max-width: 100% !important;
-      max-height: 100% !important;
-      margin: 0 auto !important;
-      padding: 0 !important;
-      border: none !important;
-      object-fit: contain !important;
-      object-position: center !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-    }
+  .fotos-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: 1fr 1fr !important;
+    gap: 4mm !important;
+  }
 
-    /* Foto de gaveta renderizada como background: também contida */
-    div[style*="url("][class*="foto"] {
-      background-size: contain !important;
-      background-repeat: no-repeat !important;
-      background-position: center !important;
-      background-color: #f5f5f5 !important;
-    }
+  .foto-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    break-inside: avoid;
+  }
 
+  .foto-frame {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f5f5;
+    padding: 2mm;
+  }
 
-    /* Se for o primeiro elemento do Body, não deixa página em branco */
-    body > .fotos-pdf:first-child,
-    body > .print-view-root.fotos-pdf:first-child {
-      break-before: auto !important;
-      page-break-before: auto !important;
-    }
+  .foto-frame img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+  }
 
-    /* ============================================================
-       PÁGINA DE FOTOS (chunk de 6 fotos) NÃO É CORTADA NO MEIO
-       ------------------------------------------------------------
-       Dentro de cada .fotos-pdf, os filhos diretos são as "páginas"
-       criadas pelo PrintViewGavetaFotos / PrintViewFotos.
-       ============================================================ */
-    .fotos-pdf > div {
-      break-before: page !important;
-      page-break-before: always !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      overflow: hidden !important;
-    }
-
-    .fotos-pdf > div:first-child {
-      break-before: auto !important;
-      page-break-before: auto !important;
-    }
-
-    /* Grade de 2 fotos por página — impede estouro horizontal */
-    .fotos-pdf > div > div:last-child,
-    .fotos-pdf > div > div {
-      min-width: 0;
-      max-width: 100%;
-    }
-
-    /* Cada cartão (cabeçalho + foto) não parte no meio */
-    .fotos-pdf > div > div > div {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      overflow: hidden !important;
-      max-width: 100% !important;
-    }
-
-    /* ============================================================
-       FOTO RENDERIZADA COMO BACKGROUND (formato atual da gaveta)
-       ------------------------------------------------------------
-       As fotos da gaveta são <div> com style inline:
-         background: url(data:image/... ) center/cover no-repeat
-       Pega QUALQUER div com url( no style e trava o tamanho.
-       ============================================================ */
-    div[style*="url("],
-    [style*="background-image"],
-    [style*="background: url("] {
-      display: block;
-      max-width: 100% !important;
-      background-size: cover !important;
-      background-position: center !important;
-      background-repeat: no-repeat !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-      overflow: hidden !important;
-    }
-
-    /* Foto em tag <img> (se algum fluxo usar) */
-    img,
-    img[src] {
-      display: block;
-      max-width: 100% !important;
-      max-height: 250mm !important;
-      height: auto !important;
-      object-fit: contain !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
-    }
-
-    /* Tabelas do checklist / identificação */
-    table { width: 100%; border-collapse: collapse; }
-    tr, td, th {
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    thead { display: table-header-group; }
-    tbody { display: table-row-group; }
-
-    /* Títulos não ficam órfãos no fim da página */
-    h1, h2, h3, .section-title, .titulo-secao {
-      break-after: avoid;
-      page-break-after: avoid;
-    }
-
-    .assinaturas-wrapper {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-  `;
+  table { width: 100%; border-collapse: collapse; }
+  tr, td, th { break-inside: avoid; }
+  thead { display: table-header-group; }
+  tbody { display: table-row-group; }
+  h1, h2, h3 { break-after: avoid; }
+`;
 
   return `<!DOCTYPE html>
 <html>

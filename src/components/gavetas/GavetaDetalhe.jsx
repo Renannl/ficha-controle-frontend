@@ -130,6 +130,7 @@ function normalizarDados(raw) {
         ? origem.verificacoesMeta
         : {},
     sessoes: Array.isArray(origem.sessoes) ? origem.sessoes : [],
+
     sessoesAtivas:
       origem.sessoesAtivas && typeof origem.sessoesAtivas === "object"
         ? origem.sessoesAtivas
@@ -243,6 +244,7 @@ export default function GavetaDetalhe({
   const timerRef = useRef(null);
   const debounceRef = useRef(null);
   const sujoRef = useRef(false);
+
   const salvandoRef = useRef(null);
   const falhouRef = useRef(false);
   const dadosRef = useRef(dados);
@@ -401,6 +403,7 @@ export default function GavetaDetalhe({
         verificacoesMeta: d.verificacoesMeta,
         sessoes: d.sessoes,
         sessoesAtivas: d.sessoesAtivas,
+
         sessaoAtiva: minhaChave ? d.sessoesAtivas?.[minhaChave] || null : null,
         assinaturas: d.assinaturas,
         notas: d.notas,
@@ -520,6 +523,7 @@ export default function GavetaDetalhe({
       mudar((prev) => {
         const items = [...prev.items];
         if (!items[index]) return prev;
+
         items[index] = {
           ...items[index],
           resultado: valor,
@@ -546,6 +550,7 @@ export default function GavetaDetalhe({
         const marks = [...(items[index].sessionMarks || [])];
         const meta = [...(items[index].sessionMarksMeta || [])];
         marks[sessionIndex] = value;
+
         meta[sessionIndex] = {
           quando: new Date().toISOString(),
           usuario: user?.nome || user?.username,
@@ -632,6 +637,7 @@ export default function GavetaDetalhe({
       (soma, s) => soma + (Number(s.duracaoSeg) || 0),
       0,
     );
+
     const rodando = Object.values(dados.sessoesAtivas || {}).reduce(
       (soma, s) => soma + tempoDaSessao(s, agora),
       0,
@@ -780,6 +786,7 @@ export default function GavetaDetalhe({
       setErro("Informe o nome do responsável para assinar.");
       return;
     }
+
     removidosRef.current.assinaturas = removidosRef.current.assinaturas.filter(
       (c) => c !== String(chave),
     );
@@ -941,6 +948,7 @@ export default function GavetaDetalhe({
             <ArrowLeft size={16} /> Voltar
           </button>
           <div>
+
             <h2
               style={{
                 margin: 0,
@@ -1135,6 +1143,7 @@ export default function GavetaDetalhe({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+
           <div style={s.card}>
             <div
               style={{
@@ -1546,6 +1555,7 @@ export default function GavetaDetalhe({
           <GavetaFotos
             fotos={dados.fotos}
             onFotosChange={(novas) => {
+
               const ficaram = new Set(novas.map((f) => chaveFoto(f)));
               (dados.fotos || []).forEach((f) => {
                 const chave = chaveFoto(f);
@@ -1556,6 +1566,8 @@ export default function GavetaDetalhe({
               mudar((prev) => ({ ...prev, fotos: novas }));
             }}
             usuario={user?.nome || user?.username || ""}
+            fichaId={fichaId}
+            gavetaId={gaveta?.id}
           />
 
           <div style={s.card}>

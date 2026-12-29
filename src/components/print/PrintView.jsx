@@ -53,7 +53,8 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
       ? producaoId
       : null;
 
-  const { gavetas, loading: gavetasLoading } = useGavetas(gavetaTargetId);
+  const { gavetas, loading: gavetasLoading, carregado: gavetasCarregadas } =
+    useGavetas(gavetaTargetId);
 
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(!!fichaId);
@@ -84,15 +85,23 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
 
   useEffect(() => {
     if (sessoesLoading || logsLoading || gavetasLoading) return;
+    if (!gavetasCarregadas) return;
     if (sinalizado.current) return;
     sinalizado.current = true;
     onDataReady?.();
-  }, [sessoesLoading, logsLoading, gavetasLoading, onDataReady]);
+  }, [
+    sessoesLoading,
+    logsLoading,
+    gavetasLoading,
+    gavetasCarregadas,
+    onDataReady,
+  ]);
 
   const op = getOperacao(OPERACOES, ficha.operacao);
 
   switch (ficha.operacao) {
     case "80": {
+
       const gavetasComFotos = (gavetas || [])
         .filter((g) => (g?.dados?.fotos || []).length > 0)
         .sort((a, b) => Number(a.numero) - Number(b.numero));
@@ -133,38 +142,16 @@ export default function PrintView({ ficha, isBook, onDataReady }) {
       );
 
     case "10":
-    default: {
-      const gavetasComFotos = (gavetas || [])
-        .filter((g) => (g?.dados?.fotos || []).length > 0)
-        .sort((a, b) => Number(a.numero) - Number(b.numero));
-
-      const fotosMestre = ficha?.fotoData?.fotos || [];
+    default:
 
       return (
-        <>
-          <PrintViewOperacao
-            ficha={ficha}
-            op={op}
-            isBook={isBook}
-            sessoes={sessoes}
-            logs={logs}
-          />
-
-          {isCcm && fotosMestre.length > 0 && (
-            <PrintViewFotos ficha={ficha} isBook={isBook} />
-          )}
-
-          {gavetasComFotos.map((g) => (
-            <PrintViewGavetaFotos
-              key={g.id}
-              gaveta={g}
-              ficha={ficha}
-              numeroG={g.numero}
-              isBook={isBook}
-            />
-          ))}
-        </>
+        <PrintViewOperacao
+          ficha={ficha}
+          op={op}
+          isBook={isBook}
+          sessoes={sessoes}
+          logs={logs}
+        />
       );
-    }
   }
 }

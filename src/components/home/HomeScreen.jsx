@@ -31,6 +31,36 @@ import { useColecoes } from "../../hooks/useColecoes";
 import ColecaoArquivosTab from "../colecao/ColecaoArquivosTab";
 import ColecaoPastasTab from "../colecao/ColecaoPastasTab";
 
+export function montarBook(idsMarcados, fichasDaColecao) {
+  const lista = [];
+  const jaEntrou = new Set();
+
+  const juntar = (ficha) => {
+    if (!ficha) return;
+    const id = String(ficha.dbId ?? ficha.id);
+    if (jaEntrou.has(id)) return;
+    jaEntrou.add(id);
+    lista.push(ficha);
+  };
+
+  for (const id of idsMarcados) {
+    const ficha = (fichasDaColecao || []).find((f) => f.dbId === id);
+    if (!ficha) continue;
+    juntar(ficha);
+
+    if (String(ficha.operacao ?? "") !== "10") continue;
+
+    const relatorios = (fichasDaColecao || []).filter(
+      (f) =>
+        String(f.operacao ?? "") === "80" &&
+        String(f.ficha_producao_id ?? "") === String(ficha.dbId),
+    );
+    relatorios.forEach(juntar);
+  }
+
+  return lista;
+}
+
 export default function HomeScreen({
   fichas,
   onFichasAtualizadas,
@@ -472,9 +502,10 @@ export default function HomeScreen({
             <button
               className="generate-pdf-btn"
               onClick={() => {
-                const fichasBook = selectedFichas
-                  .map((id) => fichasDaColecao.find((f) => f.dbId === id))
-                  .filter(Boolean);
+                const fichasBook = montarBook(
+                  selectedFichas,
+                  fichasDaColecao,
+                );
 
                 window.dispatchEvent(
                   new CustomEvent("abrir-book-pdf", { detail: fichasBook }),

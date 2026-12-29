@@ -1,66 +1,107 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Camera,
   ImagePlus,
-  X,
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
+import {
+  enderecoFotoGaveta,
+  enviarFotosGaveta,
+  apagarFotoGaveta,
+} from "../../hooks/useGavetas";
 
 export default function GavetaFotos({
   fotos = [],
   onFotosChange,
   usuario = "",
   maxFotos = 60,
+  fichaId,
+  gavetaId,
 }) {
   const fileInputRef = useRef(null);
   const camInputRef = useRef(null);
   const [visando, setVisando] = useState(null);
-
-  function novoIdFoto() {
-    return [
-      "foto",
-      Date.now().toString(36),
-      Math.random().toString(36).slice(2, 8),
-    ].join("_");
-  }
-
-  async function arquivoParaDataUrl(arquivo) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(arquivo);
-    });
-  }
+  const [enviando, setEnviando] = useState(0);
+  const [erroEnvio, setErroEnvio] = useState("");
+  const [removendo, setRemovendo] = useState(null);
+  const [fichaCriada, setFichaCriada] = useState(null);
 
   async function adicionarArquivos(listaArquivos) {
-    const arquivos = Array.from(listaArquivos || []);
-    if (!arquivos.length) return;
+    const todos = Array.from(listaArquivos || []);
+    if (!todos.length) return;
 
-    const novas = await Promise.all(
-      arquivos
-        .slice(0, Math.max(0, maxFotos - fotos.length))
-        .map(async (arquivo) => ({
-          id: novoIdFoto(),
-          dataUrl: await arquivoParaDataUrl(arquivo),
-          nomeControle: arquivo.name || "",
-          dataHora: new Date().toISOString(),
-          usuario: usuario || "",
-        })),
-    );
+    const cabem = Math.max(0, maxFotos - fotos.length);
+    const arquivos = todos.slice(0, cabem);
 
-    if (!novas.length) {
-      alert(`Limite de ${maxFotos} fotos atingido para esta gaveta.`);
+    if (!arquivos.length) {
+      setErroEnvio(`Limite de ${maxFotos} fotos atingido para esta gaveta.`);
       return;
     }
 
-    onFotosChange?.([...fotos, ...novas]);
+    setErroEnvio("");
+    setEnviando(arquivos.length);
+    try {
+      const {
+        fotos: novas,
+        erros,
+        fichaFotografica,
+      } = await enviarFotosGaveta(fichaId, gavetaId, arquivos);
+
+      if (fichaFotografica) setFichaCriada(fichaFotografica);
+
+      if (novas.length) {
+        onFotosChange?.([
+          ...fotos,
+          ...novas.map((f) => ({ ...f, usuario: f.usuario || usuario || "" })),
+        ]);
+      }
+
+      if (erros.length) {
+        setErroEnvio(
+          `${erros.length} foto(s) não subiram: ${erros
+            .map((e) => e.nome || "sem nome")
+            .join(", ")}`,
+        );
+      } else if (todos.length > arquivos.length) {
+        setErroEnvio(
+          `Só cabiam ${arquivos.length}: o limite desta gaveta é ${maxFotos} fotos.`,
+        );
+      }
+    } catch (err) {
+      setErroEnvio(err.message || "Não deu para enviar as fotos.");
+    } finally {
+      setEnviando(0);
+    }
   }
 
-  function removerFoto(index) {
-    onFotosChange?.(fotos.filter((_, i) => i !== index));
+  // Só remove da tela depois que o servidor confirma a exclusão.
+  async function removerFoto(index) {
+    const foto = fotos[index];
+    if (!foto || removendo) return;
+
+    setErroEnvio("");
+    setRemovendo(foto.id ?? index);
+    try {
+      if (foto.id) {
+        await apagarFotoGaveta(fichaId, gavetaId, foto.id);
+      }
+      onFotosChange?.(fotos.filter((_, i) => i !== index));
+      return true;
+    } catch (err) {
+      setErroEnvio(err.message || "Não foi possível remover a foto.");
+      return false;
+    } finally {
+      setRemovendo(null);
+    }
+  }
+
+  async function removerNoVisualizador() {
+    const idx = visando;
+    const ok = await removerFoto(idx);
+    if (ok) setVisando(null);
   }
 
   return (
@@ -88,12 +129,28 @@ export default function GavetaFotos({
           <Camera size={16} />
           Fotos da Gaveta
         </h3>
-        <span style={{ fontSize: 12, color: "#64748b" }}>
+        <span
+          style={{
+            fontSize: 12,
+            color: "#64748b",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          {enviando > 0 && (
+            <>
+              <Loader2 size={13} className="gaveta-girando" />
+              enviando {enviando}...
+            </>
+          )}
           {fotos.length}/{maxFotos}
         </span>
       </div>
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+      <div
+        style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}
+      >
         <input
           ref={camInputRef}
           type="file"
@@ -121,6 +178,7 @@ export default function GavetaFotos({
           type="button"
           className="gaveta-btn"
           onClick={() => camInputRef.current?.click()}
+          disabled={enviando > 0}
           title="Tirar foto pela câmera"
         >
           <Camera size={14} /> Tirar Foto
@@ -129,11 +187,46 @@ export default function GavetaFotos({
           type="button"
           className="gaveta-btn"
           onClick={() => fileInputRef.current?.click()}
+          disabled={enviando > 0}
           title="Enviar fotos do dispositivo"
         >
           <ImagePlus size={14} /> Enviar Fotos
         </button>
       </div>
+
+      {fichaCriada && (
+        <div
+          style={{
+            marginBottom: 12,
+            padding: "8px 11px",
+            borderRadius: 8,
+            background: "rgba(13,148,136,0.08)",
+            border: "1px solid rgba(13,148,136,0.35)",
+            color: "#0f766e",
+            fontSize: 12.5,
+          }}
+        >
+          Relatório fotográfico <strong>{fichaCriada.codigo}</strong> criado
+          para este painel. As fotos das gavetas saem nele, uma folha por
+          gaveta.
+        </div>
+      )}
+
+      {erroEnvio && (
+        <div
+          style={{
+            marginBottom: 12,
+            padding: "8px 11px",
+            borderRadius: 8,
+            background: "rgba(220,38,38,0.08)",
+            border: "1px solid rgba(220,38,38,0.35)",
+            color: "#b91c1c",
+            fontSize: 12.5,
+          }}
+        >
+          {erroEnvio}
+        </div>
+      )}
 
       {fotos.length === 0 ? (
         <div
@@ -164,7 +257,7 @@ export default function GavetaFotos({
         >
           {fotos.map((foto, idx) => (
             <div
-              key={idx}
+              key={foto.id ?? `idx-${idx}`}
               style={{
                 position: "relative",
                 borderRadius: 10,
@@ -173,12 +266,15 @@ export default function GavetaFotos({
                 aspectRatio: "1 / 1",
                 background: "#f1f5f9",
                 cursor: "pointer",
+                opacity: removendo === (foto.id ?? idx) ? 0.5 : 1,
               }}
               onClick={() => setVisando(idx)}
             >
               <img
-                src={foto.dataUrl}
+                src={enderecoFotoGaveta(foto, { mini: true })}
                 alt={`Foto ${idx + 1}`}
+                loading="lazy"
+                decoding="async"
                 style={{
                   width: "100%",
                   height: "100%",
@@ -203,6 +299,7 @@ export default function GavetaFotos({
               </span>
               <button
                 type="button"
+                disabled={removendo !== null}
                 onClick={(e) => {
                   e.stopPropagation();
                   removerFoto(idx);
@@ -246,8 +343,9 @@ export default function GavetaFotos({
           onClick={() => setVisando(null)}
         >
           <img
-            src={fotos[visando].dataUrl}
+            src={enderecoFotoGaveta(fotos[visando])}
             alt={`Foto ${visando + 1}`}
+            decoding="async"
             style={{
               maxWidth: "92%",
               maxHeight: "78vh",
@@ -291,11 +389,9 @@ export default function GavetaFotos({
             <button
               type="button"
               className="gaveta-btn"
+              disabled={removendo !== null}
               style={{ color: "#ef4444", borderColor: "#ef4444" }}
-              onClick={() => {
-                removerFoto(visando);
-                setVisando(null);
-              }}
+              onClick={removerNoVisualizador}
             >
               <Trash2 size={14} /> Remover
             </button>
@@ -305,4 +401,3 @@ export default function GavetaFotos({
     </div>
   );
 }
-

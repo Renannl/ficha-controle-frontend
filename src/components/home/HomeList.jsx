@@ -32,7 +32,6 @@ function parseIndFicha(f) {
   };
 }
 
-// 🆕 Compara duas fichas pelo IND (menor → maior)
 function compararPorInd(a, b) {
   const pa = parseIndFicha(a);
   const pb = parseIndFicha(b);
@@ -40,13 +39,11 @@ function compararPorInd(a, b) {
   return pa.sufixo - pb.sufixo;
 }
 
-// 🆕 Tipo de relatório da ficha (80 = Fotográfica, 50 = TAF, 10 = Produção)
 function tipoRelatorioDaFicha(f) {
   const op = String(f?.operacao || f?.dados?.operacao || "");
   return TIPO_RELATORIO[op] || { label: "Outro", ordem: 99 };
 }
 
-// 🆕 Agrupa por tipo de relatório e ordena cada grupo por IND
 function agruparFichasPorTipoOrdenadas(fichas) {
   const grupos = new Map();
 
@@ -58,12 +55,10 @@ function agruparFichasPorTipoOrdenadas(fichas) {
     grupos.get(tipo.label).fichas.push(f);
   }
 
-  // Ordena cada grupo pelo IND (menor → maior)
-  for (const [label, g] of grupos) {
+  for (const [, g] of grupos) {
     g.fichas.sort(compararPorInd);
   }
 
-  // Retorna os grupos na ordem definida (Fotográfica, TAF, Produção)
   return [...grupos.entries()].sort((a, b) => a[1].ordem - b[1].ordem);
 }
 
@@ -158,8 +153,9 @@ export default function HomeList({
       const fichasDaCol = fichas.filter((f) => f.colecao_id === col.id);
       const isExpanded = expandedColecaoId === col.id;
 
-      const grupos = agruparFichasPorTipoOrdenadas(fichasDaCol);
-      const fichasOrdenadas = grupos.flatMap(([, g]) => g.fichas);
+      const fichasOrdenadas = agruparFichasPorTipoOrdenadas(fichasDaCol).flatMap(
+        ([, g]) => g.fichas,
+      );
 
       const preview = isExpanded
         ? fichasOrdenadas
@@ -450,6 +446,7 @@ export default function HomeList({
             )}
           </div>
         )}
+
       </div>
     );
   }

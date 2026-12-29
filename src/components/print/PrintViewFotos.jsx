@@ -3,8 +3,8 @@ import React from "react";
 const HEADER_BG = "#1a4b50";
 const HEADER_FG = "#fff";
 const BORDER_COLOR = "#333";
-const FOTOS_POR_PAGINA = 2;
-const ALTURA_AREA_FOTO = "146mm";
+const FOTOS_POR_PAGINA = 4;
+const ALTURA_AREA_FOTO = "118mm";
 
 export default function PrintViewFotos({
   ficha,
@@ -33,7 +33,6 @@ export default function PrintViewFotos({
           style={{
             pageBreakBefore: pageIdx > 0 ? "always" : undefined,
             breakBefore: pageIdx > 0 ? "page" : undefined,
-            paddingTop: "4mm",
           }}
         >
           <div
@@ -43,22 +42,22 @@ export default function PrintViewFotos({
               justifyContent: "space-between",
               background: HEADER_BG,
               color: HEADER_FG,
-              padding: "5mm 8mm",
+              padding: "3mm 6mm",
               borderTopLeftRadius: 4,
               borderTopRightRadius: 4,
-              marginBottom: "3mm",
+              marginBottom: "2mm",
             }}
           >
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800 }}>IndusPower</div>
-              <div style={{ fontSize: 7, opacity: 0.8 }}>
+              <div style={{ fontSize: 11, fontWeight: 800 }}>IndusPower</div>
+              <div style={{ fontSize: 6, opacity: 0.8 }}>
                 Powering Solutions
               </div>
             </div>
-            <div style={{ fontSize: 11, fontWeight: 700 }}>{titulo}</div>
+            <div style={{ fontSize: 10, fontWeight: 700 }}>{titulo}</div>
             <div
               style={{
-                fontSize: 9,
+                fontSize: 8,
                 fontWeight: 600,
                 maxWidth: "30%",
                 textAlign: "right",
@@ -72,7 +71,7 @@ export default function PrintViewFotos({
             style={{
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
-              gap: "3mm",
+              gap: "2mm",
               alignItems: "start",
             }}
           >
@@ -88,6 +87,8 @@ export default function PrintViewFotos({
                     borderRadius: 3,
                     overflow: "hidden",
                     background: "#fff",
+                    breakInside: "avoid",
+                    pageBreakInside: "avoid",
                   }}
                 >
                   <div
@@ -95,10 +96,10 @@ export default function PrintViewFotos({
                       display: "flex",
                       alignItems: "center",
                       gap: "2mm",
-                      padding: "2mm 3mm",
+                      padding: "1mm 2.5mm",
                       background: "#e8f5e9",
                       borderBottom: `1px solid ${BORDER_COLOR}`,
-                      fontSize: 9,
+                      fontSize: 8,
                       fontWeight: 700,
                     }}
                   >
@@ -107,12 +108,12 @@ export default function PrintViewFotos({
                         background: HEADER_BG,
                         color: HEADER_FG,
                         borderRadius: "50%",
-                        width: "6mm",
-                        height: "6mm",
+                        width: "5mm",
+                        height: "5mm",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: 7,
+                        fontSize: 6,
                         flexShrink: 0,
                       }}
                     >
@@ -131,7 +132,6 @@ export default function PrintViewFotos({
                   </div>
 
                   <div
-                    className="foto-frame"
                     style={{
                       position: "relative",
                       width: "100%",
@@ -142,9 +142,14 @@ export default function PrintViewFotos({
                   >
                     {src ? (
                       <img
-                        className="foto-contain"
                         src={src}
                         alt={foto.descricao || `Foto ${fotoNumero}`}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "contain",
+                          display: "block",
+                        }}
                       />
                     ) : (
                       <div
@@ -176,10 +181,10 @@ export default function PrintViewFotos({
           <div
             style={{
               textAlign: "right",
-              fontSize: 8,
+              fontSize: 7,
               color: "#999",
-              marginTop: "2mm",
-              paddingRight: "2mm",
+              marginTop: "1mm",
+              paddingRight: "1mm",
             }}
           >
             Página {pageIdx + 1} de {pages.length}

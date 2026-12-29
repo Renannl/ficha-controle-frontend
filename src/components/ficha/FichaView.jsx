@@ -79,6 +79,7 @@ export default function FichaView({
   const [rejectInfo, setRejectInfo] = useState(null);
   const [approveInfo, setApproveInfo] = useState(null);
   const [verificacaoEtapa, setVerificacaoEtapa] = useState(null);
+
   const podeRenomearFicha = user?.role === "admin" && !isApp;
   const [editandoTitulo, setEditandoTitulo] = useState(false);
   const { registrarMarcacao } = useChecklistLog(ficha?.dbId);
@@ -86,8 +87,10 @@ export default function FichaView({
   const etapasLiberadas = ficha?.etapasLiberadas || [];
   const podeLiberarEtapas = canLiberarEtapas(user);
   const dadosFicha = ficha?.dados || {};
-  const tokenPublicoQR = ficha?.tokenPublico || dadosFicha?.tokenPublico || "";
-  const isCCM = ficha?.tipoPainel === "ccm" || dadosFicha?.tipoPainel === "ccm";
+
+  const isCCM =
+    String(ficha?.operacao ?? "") === "10" &&
+    (ficha?.tipoPainel === "ccm" || dadosFicha?.tipoPainel === "ccm");
   const { gavetas } = useGavetas(ficha?.dbId || fichaId);
   const sessaoIniciada = sessoes.some(
     (s) => !s.fim && s.usuario === user?.username,
@@ -165,9 +168,7 @@ export default function FichaView({
           .toLowerCase();
 
         const deveVirarAndamento =
-          isFoto &&
-          totalFotos > 0 &&
-          (!statusAtual || statusAtual === "aberta");
+          isFoto && totalFotos > 0 && (!statusAtual || statusAtual === "aberta");
 
         return {
           ...prev,
@@ -490,6 +491,7 @@ export default function FichaView({
       if (tempoSegundos <= 0) return;
 
       const nome = s.nome || s.usuario;
+
       if (ehUsuarioOculto(s.usuario) || ehUsuarioOculto(nome)) return;
       if (nome && String(nome).trim()) nomes.push(String(nome).trim());
     });
@@ -501,6 +503,7 @@ export default function FichaView({
     const f = fichaArg || ficha;
     const gavetasAtuais = gavetasArg ?? gavetas;
     if (!f) return [];
+
     const faltando = [];
     const falta = (texto, tab, campo = null) =>
       faltando.push({ texto, tab, campo });
@@ -508,7 +511,10 @@ export default function FichaView({
     const opStr = String(f.operacao ?? "");
     const taf = opStr === "50";
     const foto = opStr === "80";
-    const isCCMFicha = f.tipoPainel === "ccm" || f.dados?.tipoPainel === "ccm";
+
+    const isCCMFicha =
+      opStr === "10" &&
+      (f.tipoPainel === "ccm" || f.dados?.tipoPainel === "ccm");
 
     if (isCCMFicha) {
       if (!gavetasAtuais || gavetasAtuais.length === 0) {
@@ -581,6 +587,7 @@ export default function FichaView({
 
       Object.entries(camposBasicos).forEach(([campo, label]) => {
         if (!f[campo] || String(f[campo]).trim() === "") {
+
           falta(label, taf ? "taf" : "info", campo);
         }
       });
@@ -646,6 +653,7 @@ export default function FichaView({
       (f.statusAprovacao === "revisao" || f.statusAprovacao === "reprovado") &&
       !f.alteracoesFeitas?.trim()
     ) {
+
       falta(
         "Campo 'Alterações Feitas' (obrigatório em revisão)",
         taf ? "taf" : "notes",
@@ -718,30 +726,30 @@ export default function FichaView({
     return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
-  function hojeISO() {
-    const d = new Date();
-    const ano = d.getFullYear();
+  function paraISO(valor) {
+    const d = valor ? new Date(valor) : new Date();
+    if (Number.isNaN(d.getTime())) return "";
     const mes = String(d.getMonth() + 1).padStart(2, "0");
     const dia = String(d.getDate()).padStart(2, "0");
-    return `${ano}-${mes}-${dia}`;
+    return `${d.getFullYear()}-${mes}-${dia}`;
   }
 
   async function handleFinalizar() {
     if (!ficha) return;
 
     const isTafOp = String(ficha.operacao ?? "") === "50";
-    const dataFinalizacao = hojeISO(); // 🆕 uma única fonte
+    const dataFinalizacao = paraISO();
 
     const fichaEfetiva = { ...ficha };
 
-    // 🆕 Data de Término é preenchida ao finalizar, em QUALQUER ficha
-    fichaEfetiva.dataTermino = dataFinalizacao;
+    if (isTafOp || !String(fichaEfetiva.dataTermino || "").trim()) {
+      fichaEfetiva.dataTermino = dataFinalizacao;
+    }
 
     if (isTafOp) {
       if (!fichaEfetiva.dataInicio) {
-        fichaEfetiva.dataInicio = fichaEfetiva.createdAt
-          ? new Date(fichaEfetiva.createdAt).toISOString().slice(0, 10)
-          : dataFinalizacao;
+        fichaEfetiva.dataInicio =
+          paraISO(fichaEfetiva.createdAt) || dataFinalizacao;
       }
       fichaEfetiva.tafData = {
         ...fichaEfetiva.tafData,
@@ -1133,7 +1141,7 @@ export default function FichaView({
         )}
       </div>
 
-      {tokenPublicoQR &&
+      {ficha?.tokenPublico &&
         (user?.role === "admin" ||
           user?.permissoes?.includes("ver_qrcode")) && (
           <button
@@ -1147,7 +1155,7 @@ export default function FichaView({
 
       <QrCodeModal
         open={qrOpen}
-        url={montarUrlPublica(tokenPublicoQR)}
+        url={montarUrlPublica(ficha?.tokenPublico)}
         filename={`qr-code-${ficha?.numeroInd || ficha?.dbId || "painel"}.png`}
         fichaId={ficha?.dbId}
         cliente={ficha?.dados?.cliente || ficha?.cliente || ""}
@@ -1182,13 +1190,9 @@ export default function FichaView({
           onSalvar={renomearFicha}
           onFechar={() => setEditandoTitulo(false)}
           mensagemSucesso={(r) =>
-            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(
-              r.fichas || []
-            )
+            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(r.fichas || [])
               .map((f) => f.codigo)
-              .join(
-                ", ",
-              )}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
+              .join(", ")}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
           }
         />
       )}
