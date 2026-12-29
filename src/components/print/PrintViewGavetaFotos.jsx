@@ -8,8 +8,8 @@ const FOTOS_POR_PAGINA = 4;
 const estiloPagina = {
   boxSizing: "border-box",
   width: "100%",
-  height: "190mm",
-  paddingTop: "4mm",
+  height: "200mm",
+  paddingTop: "2mm",
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
@@ -23,7 +23,7 @@ const estiloGrade = {
   display: "grid",
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   gridTemplateRows: "repeat(2, minmax(0, 1fr))",
-  gap: "3mm",
+  gap: "2mm",
 };
 
 function dividirEmPaginas(fotos) {
@@ -42,6 +42,7 @@ function FotoCard({ foto, numero }) {
       style={{
         minWidth: 0,
         minHeight: 0,
+        height: "100%",
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -59,25 +60,25 @@ function FotoCard({ foto, numero }) {
           display: "flex",
           alignItems: "center",
           gap: "2mm",
-          padding: "2mm 3mm",
+          padding: "1mm 2.5mm",
           background: "#e8f5e9",
           borderBottom: "1px solid #bbb",
-          fontSize: 9,
+          fontSize: 8,
           fontWeight: 700,
         }}
       >
         <span
           style={{
-            flex: "0 0 6mm",
-            width: "6mm",
-            height: "6mm",
+            flex: "0 0 5mm",
+            width: "5mm",
+            height: "5mm",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             borderRadius: "50%",
             background: HEADER_BG,
             color: HEADER_FG,
-            fontSize: 7,
+            fontSize: 6,
           }}
         >
           {numero}
@@ -111,12 +112,13 @@ function FotoCard({ foto, numero }) {
             alt={descricao}
             style={{
               position: "absolute",
-              top: "2mm",
-              left: "2mm",
-              width: "calc(100% - 4mm)",
-              height: "calc(100% - 4mm)",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
               objectFit: "contain",
               objectPosition: "center",
+              display: "block",
             }}
           />
         ) : (
@@ -180,15 +182,17 @@ export default function PrintViewGavetaFotos({
               alignItems: "center",
               justifyContent: "space-between",
               gap: "4mm",
-              marginBottom: "3mm",
-              padding: "4mm 7mm",
+              marginBottom: "2mm",
+              padding: "3mm 6mm",
               background: HEADER_BG,
               color: HEADER_FG,
+              borderTopLeftRadius: 4,
+              borderTopRightRadius: 4,
             }}
           >
             <div style={{ flex: "0 0 auto" }}>
-              <div style={{ fontSize: 12, fontWeight: 800 }}>IndusPower</div>
-              <div style={{ fontSize: 7, opacity: 0.8 }}>
+              <div style={{ fontSize: 11, fontWeight: 800 }}>IndusPower</div>
+              <div style={{ fontSize: 6, opacity: 0.8 }}>
                 Powering Solutions
               </div>
             </div>
@@ -198,7 +202,7 @@ export default function PrintViewGavetaFotos({
                 minWidth: 0,
                 flex: 1,
                 textAlign: "center",
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: 700,
               }}
             >
@@ -209,7 +213,7 @@ export default function PrintViewGavetaFotos({
               style={{
                 flex: "0 0 28%",
                 textAlign: "right",
-                fontSize: 9,
+                fontSize: 8,
                 fontWeight: 600,
               }}
             >
@@ -235,9 +239,10 @@ export default function PrintViewGavetaFotos({
           <footer
             style={{
               flex: "0 0 auto",
-              marginTop: "2mm",
+              marginTop: "1mm",
+              paddingRight: "1mm",
               textAlign: "right",
-              fontSize: 8,
+              fontSize: 7,
               color: "#777",
             }}
           >
