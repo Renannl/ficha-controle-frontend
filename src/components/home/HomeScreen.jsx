@@ -35,27 +35,15 @@ export function montarBook(idsMarcados, fichasDaColecao) {
   const lista = [];
   const jaEntrou = new Set();
 
-  const juntar = (ficha) => {
-    if (!ficha) return;
-    const id = String(ficha.dbId ?? ficha.id);
-    if (jaEntrou.has(id)) return;
-    jaEntrou.add(id);
-    lista.push(ficha);
-  };
-
   for (const id of idsMarcados) {
     const ficha = (fichasDaColecao || []).find((f) => f.dbId === id);
     if (!ficha) continue;
-    juntar(ficha);
 
-    if (String(ficha.operacao ?? "") !== "10") continue;
+    const chave = String(ficha.dbId ?? ficha.id);
+    if (jaEntrou.has(chave)) continue;
 
-    const relatorios = (fichasDaColecao || []).filter(
-      (f) =>
-        String(f.operacao ?? "") === "80" &&
-        String(f.ficha_producao_id ?? "") === String(ficha.dbId),
-    );
-    relatorios.forEach(juntar);
+    jaEntrou.add(chave);
+    lista.push(ficha);
   }
 
   return lista;
@@ -502,10 +490,7 @@ export default function HomeScreen({
             <button
               className="generate-pdf-btn"
               onClick={() => {
-                const fichasBook = montarBook(
-                  selectedFichas,
-                  fichasDaColecao,
-                );
+                const fichasBook = montarBook(selectedFichas, fichasDaColecao);
 
                 window.dispatchEvent(
                   new CustomEvent("abrir-book-pdf", { detail: fichasBook }),

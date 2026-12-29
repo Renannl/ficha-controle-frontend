@@ -21,6 +21,7 @@ import {
   ensurePainelItemsComVerificacao,
 } from "../../data/fichaTemplate";
 import {
+  TIPOS_PAINEL,
   getPainelChecklistItems,
   getPainelVerificacaoItems,
   getPainelVerificacaoPorEtapa,
@@ -91,6 +92,8 @@ export default function FichaView({
   const isCCM =
     String(ficha?.operacao ?? "") === "10" &&
     (ficha?.tipoPainel === "ccm" || dadosFicha?.tipoPainel === "ccm");
+  const tipoChecklist = isCCM ? TIPOS_PAINEL.CCM : ficha?.tipoPainel;
+  const exigeSessao = !isCCM;
   const { gavetas } = useGavetas(ficha?.dbId || fichaId);
   const sessaoIniciada = sessoes.some(
     (s) => !s.fim && s.usuario === user?.username,
@@ -128,19 +131,18 @@ export default function FichaView({
   }, [fichas, fichaId, ficha]);
 
   useEffect(() => {
-    if (!ficha || String(ficha.operacao) !== "10" || !ficha.tipoPainel || isCCM)
-      return;
+    if (!ficha || String(ficha.operacao) !== "10" || !tipoChecklist) return;
     if (!Array.isArray(ficha.items)) return;
 
     const completos = ensurePainelItemsComVerificacao(
-      ficha.tipoPainel,
+      tipoChecklist,
       ficha.items,
     );
 
     if (completos !== ficha.items) {
       atualizarFicha(fichaId, (prev) => ({ ...prev, items: completos }));
     }
-  }, [ficha, fichaId, atualizarFicha]);
+  }, [ficha, fichaId, atualizarFicha, tipoChecklist]);
 
   useEffect(() => {
     if (!ficha) return;
@@ -168,7 +170,9 @@ export default function FichaView({
           .toLowerCase();
 
         const deveVirarAndamento =
-          isFoto && totalFotos > 0 && (!statusAtual || statusAtual === "aberta");
+          isFoto &&
+          totalFotos > 0 &&
+          (!statusAtual || statusAtual === "aberta");
 
         return {
           ...prev,
@@ -275,7 +279,7 @@ export default function FichaView({
   }
 
   function updateItem(itemIndex, key, value) {
-    if (!ficha || !sessaoIniciada) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada)) return;
     marcarReedicaoSeAprovada();
     const item = ficha.items?.[itemIndex];
     if (!item) return;
@@ -327,12 +331,12 @@ export default function FichaView({
   }
 
   function handleToggleVerificacao(idx, valor) {
-    if (!verificacaoEtapa || !ficha?.tipoPainel) return;
-    if (user?.role !== "admin") return;
-    if (!sessaoIniciada) return;
+    if (!verificacaoEtapa || !tipoChecklist) return;
+    if (!podeEditarEtapa(verificacaoEtapa)) return;
+    if (exigeSessao && !sessaoIniciada) return;
 
     const etapa = verificacaoEtapa;
-    const itens = getPainelVerificacaoPorEtapa(ficha.tipoPainel, etapa);
+    const itens = getPainelVerificacaoPorEtapa(tipoChecklist, etapa);
 
     const valorAtual = ficha?.verificacoes?.[etapa]?.[idx];
     const vaiMarcar = valorAtual !== valor;
@@ -366,7 +370,7 @@ export default function FichaView({
   }
 
   function updateItemResultado(itemIndex, resultado, observacao = "") {
-    if (!ficha || !sessaoIniciada) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada)) return;
     marcarReedicaoSeAprovada();
     const item = ficha.items?.[itemIndex];
     if (!item) return;
@@ -398,7 +402,7 @@ export default function FichaView({
   }
 
   function updateItemSessionMark(itemIndex, sessionIndex, value) {
-    if (!ficha || !sessaoIniciada || !podeEditar()) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada) || !podeEditar()) return;
     marcarReedicaoSeAprovada();
     const item = ficha.items?.[itemIndex];
     if (!item) return;
@@ -430,7 +434,7 @@ export default function FichaView({
   }
 
   function updateSession(sessionIndex, field, value) {
-    if (!ficha || !podeEditar()) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada) || !podeEditar()) return;
     marcarReedicaoSeAprovada();
     atualizarFicha(fichaId, (prev) => {
       const sessions = [...(prev?.sessions ?? [])];
@@ -440,7 +444,7 @@ export default function FichaView({
   }
 
   function updateSignature(role, dataUrl) {
-    if (!ficha || !podeEditar()) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada) || !podeEditar()) return;
     marcarReedicaoSeAprovada();
     atualizarFicha(fichaId, (prev) => ({
       ...prev,
@@ -456,7 +460,7 @@ export default function FichaView({
   }
 
   function updateSignatureName(role, nome) {
-    if (!ficha || !podeEditar()) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada) || !podeEditar()) return;
     marcarReedicaoSeAprovada();
     atualizarFicha(fichaId, (prev) => ({
       ...prev,
@@ -468,7 +472,7 @@ export default function FichaView({
   }
 
   function handleOperacaoChange(novoCodigo) {
-    if (!ficha || !podeEditar()) return;
+    if (!ficha || (exigeSessao && !sessaoIniciada) || !podeEditar()) return;
     marcarReedicaoSeAprovada();
     atualizarFicha(fichaId, (prev) => ({ ...prev, operacao: novoCodigo }));
   }
@@ -568,6 +572,27 @@ export default function FichaView({
         );
       }
 
+      const itensPainel = (f.items || []).filter(
+        (i) => !String(i.id ?? "").includes("-ver-"),
+      );
+      const semResultado = itensPainel.filter(
+        (i) => !String(i.resultado ?? "").trim(),
+      );
+      if (semResultado.length > 0) {
+        falta(
+          `Checklist do Painel incompleto (${semResultado.length} item(ns) sem resultado)`,
+          "checklist",
+          `item-${semResultado[0].id}`,
+        );
+      }
+
+      ["montagem", "barramento", "cabeamento"].forEach((etapa) => {
+        const resultados = f.verificacoes?.[etapa] || [];
+        if (resultados.some((v) => !v || v === "erro")) {
+          falta(`Verificação de ${etapa} pendente ou com erro`, "checklist");
+        }
+      });
+
       return faltando;
     }
 
@@ -587,7 +612,6 @@ export default function FichaView({
 
       Object.entries(camposBasicos).forEach(([campo, label]) => {
         if (!f[campo] || String(f[campo]).trim() === "") {
-
           falta(label, taf ? "taf" : "info", campo);
         }
       });
@@ -653,7 +677,6 @@ export default function FichaView({
       (f.statusAprovacao === "revisao" || f.statusAprovacao === "reprovado") &&
       !f.alteracoesFeitas?.trim()
     ) {
-
       falta(
         "Campo 'Alterações Feitas' (obrigatório em revisão)",
         taf ? "taf" : "notes",
@@ -925,14 +948,14 @@ export default function FichaView({
   const operacaoStr = String(ficha?.operacao ?? "");
   const isTaf = operacaoStr === "50";
   const isFoto = operacaoStr === "80";
-  const isPainel = operacaoStr === "10" && !!ficha?.tipoPainel;
+  const isPainel = operacaoStr === "10" && !!tipoChecklist;
   const checklistItems =
-    isTaf && ficha?.tipoPainel
-      ? getPainelVerificacaoItems(ficha?.tipoPainel)
+    isTaf && tipoChecklist
+      ? getPainelVerificacaoItems(tipoChecklist)
       : getChecklistItems(ficha?.operacao);
 
   const activeChecklistItems = isPainel
-    ? getPainelChecklistItems(ficha?.tipoPainel, { incluirVerificacao: true })
+    ? getPainelChecklistItems(tipoChecklist, { incluirVerificacao: true })
     : checklistItems;
 
   const etapaAtual = isPainel
@@ -962,9 +985,11 @@ export default function FichaView({
       : [
           { id: "info", Icon: ClipboardList, label: "Dados" },
           ...(isCCM ? [{ id: "gavetas", Icon: Boxes, label: "Gavetas" }] : []),
-          ...(!isCCM
-            ? [{ id: "checklist", Icon: ListChecks, label: "Checklist" }]
-            : []),
+          {
+            id: "checklist",
+            Icon: ListChecks,
+            label: isCCM ? "Checklist do Painel" : "Checklist",
+          },
           ...(!isCCM
             ? [{ id: "sessions", Icon: Timer, label: "Sessões" }]
             : []),
@@ -1016,7 +1041,7 @@ export default function FichaView({
             />
           )}
 
-          {activeTab === "checklist" && !isCCM && (
+          {activeTab === "checklist" && (
             <>
               {isPainel && podeLiberarEtapas && (
                 <div className="etapas-liberadas-card">
@@ -1057,9 +1082,9 @@ export default function FichaView({
                 isPainel={isPainel}
                 tafData={ficha?.tafData}
                 onUpdateTaf={handleUpdateTaf}
-                readOnly={!sessaoIniciada}
+                readOnly={exigeSessao && !sessaoIniciada}
                 user={user}
-                sessaoIniciada={sessaoIniciada}
+                sessaoIniciada={!exigeSessao || sessaoIniciada}
                 onAbrirVerificacao={setVerificacaoEtapa}
                 etapasLiberadas={etapasLiberadas}
               />
@@ -1190,9 +1215,13 @@ export default function FichaView({
           onSalvar={renomearFicha}
           onFechar={() => setEditandoTitulo(false)}
           mensagemSucesso={(r) =>
-            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(r.fichas || [])
+            `Nome alterado em ${(r.fichas || []).length} ficha(s): ${(
+              r.fichas || []
+            )
               .map((f) => f.codigo)
-              .join(", ")}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
+              .join(
+                ", ",
+              )}. A etiqueta, o QR Code e o Book já saem com o nome novo.`
           }
         />
       )}
@@ -1213,8 +1242,8 @@ export default function FichaView({
         isOpen={!!verificacaoEtapa}
         etapa={verificacaoEtapa}
         itens={
-          verificacaoEtapa && ficha?.tipoPainel
-            ? getPainelVerificacaoPorEtapa(ficha.tipoPainel, verificacaoEtapa)
+          verificacaoEtapa && tipoChecklist
+            ? getPainelVerificacaoPorEtapa(tipoChecklist, verificacaoEtapa)
             : []
         }
         resultados={
@@ -1222,7 +1251,7 @@ export default function FichaView({
         }
         onToggle={handleToggleVerificacao}
         onClose={() => setVerificacaoEtapa(null)}
-        isAdmin={user?.role === "admin"}
+        isAdmin={podeEditarEtapa(verificacaoEtapa)}
         sessaoIniciada={sessaoIniciada}
         fichaId={ficha.dbId}
         onSessoesParadas={loadSessoes}
